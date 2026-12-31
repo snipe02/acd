@@ -178,6 +178,17 @@
   </head>
   <body>
 
+    <!--
+      ===================================================================
+      SQL DE REFERÊNCIA (execute no Supabase se ainda não tiver):
+
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS photo TEXT DEFAULT '';
+
+      -- Se usar RLS pública (mesma origem do RPC app_login):
+      -- certifique que o UPDATE seja permitido pelo RPC ou remova RLS.
+      ===================================================================
+    -->
+
     <!-- LOGIN -->
     <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 sm:p-5 relative overflow-hidden">
       <div class="absolute -right-24 -top-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"></div>
@@ -391,7 +402,7 @@
                 <label class="photo-picker" title="Alterar foto de perfil">
                   <div id="studentSelfAvatar" class="avatar-wrap w-16 h-16 bg-lime-300/20 text-lime-300 font-bold text-xl">👤</div>
                   <span class="camera-badge">📷</span>
-                  <input type="file" accept="image/*" onchange="pickSelfPhoto(this)" />
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onchange="pickSelfPhoto(this)" />
                 </label>
                 <div class="min-w-0">
                   <div class="text-[11px] muted">Foto de perfil</div>
@@ -454,12 +465,12 @@
             <label class="photo-picker" title="Escolher foto">
               <div id="studentPhotoPreview" class="avatar-wrap w-24 h-24 bg-lime-300/20 text-lime-300 font-bold text-2xl">👤</div>
               <span class="camera-badge">📷</span>
-              <input type="file" accept="image/*" onchange="pickModalPhoto(this)" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onchange="pickModalPhoto(this)" />
             </label>
             <div class="flex gap-2">
               <label class="btn btn-ghost text-xs cursor-pointer">
                 📷 Escolher foto
-                <input type="file" accept="image/*" style="display:none" onchange="pickModalPhoto(this)" />
+                <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="pickModalPhoto(this)" />
               </label>
               <button type="button" class="btn btn-ghost text-xs" onclick="removeModalPhoto()">Remover</button>
             </div>
@@ -582,11 +593,7 @@
 
     <script>
       /* =========================================================
-         PULSE FIT — v5.5
-         - FIX: fotos locais SEMPRE ganham (não são sobrescritas por remote vazio)
-         - NEW: aluno pode alterar foto de perfil (persiste) e fotos dos exercícios
-         - NEW: override local por aluno para foto de exercício (funciona offline)
-         - Todas as funções completadas (registerSet, undoSet, enterApp, init)
+         PULSE FIT — v5.6 — FOTOS PERSISTENTES GARANTIDAS
          ========================================================= */
 
       const SUPABASE_URL = "https://ldpdytjuxppvpphzaouz.supabase.co";
@@ -616,7 +623,7 @@
       const MIN_REPS = 1, MAX_REPS = 100, DEFAULT_REPS = 12;
 
       const PHOTO_MAX_SIDE = 260, PHOTO_QUALITY = 0.68, PHOTO_MAX_CHARS = 300000;
-      const AVATAR_MAX_SIDE = 200, AVATAR_QUALITY = 0.78;
+      const AVATAR_MAX_SIDE = 180, AVATAR_QUALITY = 0.75;
 
       const POLL_MS = 8000;
       const LOGS_LIMIT = 500;
@@ -706,7 +713,7 @@
         dayFilter: null,
       };
 
-      let savingPhoto = false;
+      let savingPhotoCount = 0;
       let pollTimer = null;
       let realtimeChannel = null;
 
@@ -722,29 +729,54 @@
         catch { return {}; }
       }
       function setLocalPhotos(obj) {
-        try { localStorage.setItem(PHOTOS_KEY, JSON.stringify(obj)); }
-        catch (e) { console.warn("Falha ao salvar fotos localmente:", e); }
+        try {
+          localStorage.setItem(PHOTOS_KEY, JSON.stringify(obj));
+          return true;
+        } catch (e) {
+          console.warn("Falha ao salvar fotos localmente:", e);
+          if (e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014)) {
+            toast("Armazenamento local cheio. Remova fotos antigas.", true, 5000);
+          }
+          return false;
+        }
       }
+
+      /* getPhoto ultra-defensivo:
+         1) cache em memória
+         2) foto do usuário logado (state.user.photo)
+         3) student record
+         4) localStorage direto (fallback final) */
       function getPhoto(id) {
         if (!id) return "";
         if (state.photos[id]) return state.photos[id];
+        if (state.user && state.user.id === id && state.user.photo) return state.user.photo;
         const s = state.students.find((x) => x.id === id);
-        return s?.photo || "";
+        if (s && s.photo) return s.photo;
+        const lp = getLocalPhotos();
+        if (lp[id]) return lp[id];
+        return "";
       }
 
-      /* Foto de exercício: override local por aluno (prioridade) → fallback shared */
       function exercisePhotoKey(workoutId, exerciseId) {
         const sid = state.user?.id || "anon";
         return `ex::${sid}::${workoutId}::${exerciseId}`;
       }
       function getExercisePhoto(workoutId, exerciseId, fallback) {
         const k = exercisePhotoKey(workoutId, exerciseId);
-        return state.photos[k] || fallback || "";
+        if (state.photos[k]) return state.photos[k];
+        const lp = getLocalPhotos();
+        if (lp[k]) return lp[k];
+        return fallback || "";
       }
 
       function compressImage(file, maxSide, quality, cb) {
         if (!file) return;
         if (!file.type.startsWith("image/")) { toast("Selecione uma imagem.", true); return; }
+        const t = (file.type || "").toLowerCase();
+        if (t === "image/heic" || t === "image/heif") {
+          toast("Formato HEIC não suportado. Use JPEG ou PNG.", true, 5000);
+          return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
@@ -787,6 +819,7 @@
         state.students = db.students || [];
         state.workouts = db.workouts || [];
         state.logs = db.logs || [];
+        // CRÍTICO: mantém TODAS as fotos locais (inclui overrides de exercício)
         state.photos = { ...state.photos, ...getLocalPhotos() };
       }
 
@@ -798,7 +831,11 @@
       function loadSession() {
         try {
           const s = JSON.parse(localStorage.getItem(SESSION_KEY));
-          if (s && s.user) { state.user = s.user; state.mode = s.mode || "local"; return true; }
+          if (s && s.user) {
+            state.user = s.user;
+            state.mode = s.mode || "local";
+            return true;
+          }
         } catch {}
         return false;
       }
@@ -853,19 +890,15 @@
         state.workouts = (wRes.data || []).map(mapWorkout);
         state.logs = (lRes.data || []).map(mapLog);
 
-        /* ===== FIX: LOCAL SEMPRE GANHA =====
-           Se o usuário alterou a foto e o upload à nuvem falhou,
-           o poll não pode sobrescrever com a versão remota antiga. */
-        if (!savingPhoto) {
+        /* ===== FIX CRÍTICO: começa com TODAS as fotos locais =====
+           Nunca descarta uma foto local, mesmo que o aluno não
+           esteja na lista remota (ex.: query falhou, aluno removido, etc.)
+           Só sobrescreve com remote se NÃO existir override local. */
+        if (savingPhotoCount === 0) {
           const localPhotos = getLocalPhotos();
-          const merged = {};
+          const merged = { ...localPhotos };
           for (const stu of state.students) {
-            if (localPhotos[stu.id]) merged[stu.id] = localPhotos[stu.id];
-            else if (stu.photo) merged[stu.id] = stu.photo;
-          }
-          // Preserva overrides de exercício (chaves ex::...) que não estão em students
-          for (const [k, v] of Object.entries(localPhotos)) {
-            if (k.startsWith("ex::") && !merged[k]) merged[k] = v;
+            if (!merged[stu.id] && stu.photo) merged[stu.id] = stu.photo;
           }
           state.photos = merged;
         }
@@ -949,7 +982,11 @@
             } else {
               const user = Array.isArray(data) ? data[0] : data;
               if (user && user.id) {
-                state.user = { id: user.id, name: user.name, email: user.email, role: user.role || "aluno" };
+                state.user = {
+                  id: user.id, name: user.name, email: user.email,
+                  role: user.role || "aluno",
+                  photo: user.photo || "",
+                };
                 state.mode = "supabase";
                 saveSession();
                 await fetchAll();
@@ -975,7 +1012,10 @@
           (s) => (s.email || "").toLowerCase() === email && s.password === pass
         );
         if (stu) {
-          state.user = { id: stu.id, name: stu.name, email: stu.email, role: "aluno" };
+          state.user = {
+            id: stu.id, name: stu.name, email: stu.email,
+            role: "aluno", photo: stu.photo || "",
+          };
           state.mode = "local"; saveSession(); reloadLocal(); recomputeDone(); enterApp(); return;
         }
         throw new Error("E-mail ou senha inválidos.");
@@ -1028,7 +1068,6 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      /* ============ ENTER APP ============ */
       function enterApp() {
         document.getElementById("loginScreen")?.classList.add("hidden");
         document.getElementById("app")?.classList.remove("hidden");
@@ -1378,7 +1417,7 @@
             </button>
             <label class="ex-camera" title="Alterar foto do exercício">
               📷
-              <input type="file" accept="image/*" onchange="pickStudentExercisePhoto('${w.id}','${ex.id}', this)" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onchange="pickStudentExercisePhoto('${w.id}','${ex.id}', this)" />
             </label>
           </div>`;
 
@@ -1461,16 +1500,27 @@
       }
 
       async function saveProfilePhoto(studentId, dataUrl) {
-        savingPhoto = true;
+        savingPhotoCount++;
         try {
+          // 1) Memória
           state.photos[studentId] = dataUrl;
+
+          // 2) localStorage (fallback garantido)
           const lp = getLocalPhotos();
           lp[studentId] = dataUrl;
-          setLocalPhotos(lp);
+          const savedLocally = setLocalPhotos(lp);
+
+          // 3) Student record
           const s = state.students.find((x) => x.id === studentId);
           if (s) s.photo = dataUrl;
-          if (state.user && state.user.id === studentId) state.user.photo = dataUrl;
 
+          // 4) Sessão (se for o usuário logado) — CRÍTICO para reload
+          if (state.user && state.user.id === studentId) {
+            state.user.photo = dataUrl;
+            saveSession();
+          }
+
+          // 5) Supabase (opcional)
           let remoteOk = true;
           if (state.mode === "supabase" && sb) {
             try {
@@ -1481,16 +1531,20 @@
             }
           }
 
+          // 6) Re-render
           updateOwnAvatar();
           renderAll();
 
-          if (state.mode === "supabase" && sb && !remoteOk) {
+          // 7) Feedback
+          if (!savedLocally) {
+            toast("Armazenamento local cheio. A foto pode não persistir.", true, 5000);
+          } else if (state.mode === "supabase" && sb && !remoteOk) {
             toast("Foto salva neste aparelho. Sincronização na nuvem falhou.", false, 4000);
           } else {
             toast("Foto de perfil atualizada! 📸");
           }
         } finally {
-          savingPhoto = false;
+          savingPhotoCount--;
         }
       }
 
@@ -1509,9 +1563,9 @@
         state.photos[key] = dataUrl;
         const lp = getLocalPhotos();
         lp[key] = dataUrl;
-        setLocalPhotos(lp);
+        const savedLocally = setLocalPhotos(lp);
 
-        // Tenta também atualizar o treino compartilhado (se o aluno tiver permissão)
+        // Tenta sincronizar no treino compartilhado
         if (state.mode === "supabase" && sb) {
           try {
             const w = state.workouts.find((x) => x.id === workoutId);
@@ -1530,7 +1584,8 @@
         }
 
         renderAll();
-        toast("Foto do exercício atualizada! 📸");
+        if (!savedLocally) toast("Armazenamento cheio. Foto só nesta sessão.", true, 5000);
+        else toast("Foto do exercício atualizada! 📸");
       }
 
       /* ============ STUDENT MODAL ============ */
@@ -1642,6 +1697,10 @@
               const lp = getLocalPhotos(); lp[finalId] = photo; setLocalPhotos(lp);
               const stu = state.students.find((x) => x.id === finalId);
               if (stu) stu.photo = photo;
+              if (state.user && state.user.id === finalId) {
+                state.user.photo = photo;
+                saveSession();
+              }
               if (state.mode === "supabase" && sb) {
                 try { await sb.from("students").update({ photo }).eq("id", finalId); } catch {}
               }
@@ -1762,7 +1821,7 @@
         el.innerHTML = state.draftExercises.map((ex, i) => {
           const thumb = ex.photo
             ? `<img class="ex-thumb" src="${ex.photo}" style="width:48px;height:48px" />`
-            : `<label class="ex-thumb-empty" style="width:48px;height:48px;cursor:pointer" title="Adicionar foto">📷<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(${i}, this)" /></label>`;
+            : `<label class="ex-thumb-empty" style="width:48px;height:48px;cursor:pointer" title="Adicionar foto">📷<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="pickPhoto(${i}, this)" /></label>`;
           return `<div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 flex-wrap">
             <div class="w-12 h-12 shrink-0">${thumb}</div>
             <div class="min-w-0 flex-1" style="min-width:90px">
@@ -1985,6 +2044,9 @@
 
       /* ============ INIT ============ */
       async function init() {
+        // Pré-carrega fotos locais para a UI ficar consistente mesmo antes do fetch
+        state.photos = { ...getLocalPhotos() };
+
         if (SUPABASE_CONFIGURED && sb) {
           const ok = await checkConnection();
           setConn(ok, ok ? "Conectado" : "Modo local");
@@ -1997,9 +2059,11 @@
         if (loadSession()) {
           try {
             if (state.mode === "supabase" && sb) {
-              await fetchAll(); recomputeDone();
+              await fetchAll();
+              recomputeDone();
             } else {
-              reloadLocal(); recomputeDone();
+              reloadLocal();
+              recomputeDone();
             }
             enterApp();
           } catch (e) {
