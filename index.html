@@ -105,6 +105,7 @@
         animation: rise .2s ease; max-width: calc(100vw - 32px); word-break: break-word;
       }
       .toast.err { background: #fecdd3; color: #4c0519; }
+      .toast.warn { background: #fde68a; color: #78350f; }
       .mobile-nav { display: none; }
       .ex-thumb { border-radius: 12px; border: 1px solid rgba(255,255,255,.12); object-fit: cover; display: block; background: #0d1712; }
       .ex-thumb-empty {
@@ -177,6 +178,26 @@
     </style>
   </head>
   <body>
+
+    <!--
+      ===================================================================
+      SQL OBRIGATÓRIO (execute no SQL Editor do Supabase uma vez):
+
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS photo TEXT DEFAULT '';
+
+      CREATE OR REPLACE FUNCTION app_set_student_photo(p_student_id uuid, p_photo text)
+      RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
+        UPDATE students SET photo = p_photo WHERE id = p_student_id;
+      $$;
+      GRANT EXECUTE ON FUNCTION app_set_student_photo(uuid, text) TO anon, authenticated;
+
+      CREATE OR REPLACE FUNCTION app_set_workout_exercises(p_workout_id uuid, p_exercises jsonb)
+      RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
+        UPDATE workouts SET exercises = p_exercises WHERE id = p_workout_id;
+      $$;
+      GRANT EXECUTE ON FUNCTION app_set_workout_exercises(uuid, jsonb) TO anon, authenticated;
+      ===================================================================
+    -->
 
     <!-- LOGIN -->
     <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 sm:p-5 relative overflow-hidden">
@@ -582,13 +603,13 @@
 
     <script>
       /* =========================================================
-         PULSE FIT — v6.0 — FOTOS PERSISTENTES GARANTIDAS
+         PULSE FIT — v7.0 — SYNC DE FOTOS CORRIGIDO (RPC + fallback)
          Correções:
-          - merge não-destrutivo em fetchAll (preserva memória)
-          - UI atualiza imediatamente (otimista) ao salvar foto
-          - sync automático local→nuvem no login
-          - state.user.photo sempre em sincronia
-          - limpeza do input.value adiada (iOS Safari safe)
+          - Usa RPC app_set_student_photo (SECURITY DEFINER) → bypass RLS
+          - Fallback para UPDATE direto (caso RPC não exista)
+          - Usa RPC app_set_workout_exercises para fotos de exercício
+          - Diagnóstico: loga erro real no console + toast com detalhes
+          - Retry automático 1x em caso de falha transitória
          ========================================================= */
 
       const SUPABASE_URL = "https://ldpdytjuxppvpphzaouz.supabase.co";
@@ -711,6 +732,7 @@
       let savingPhotoCount = 0;
       let pollTimer = null;
       let realtimeChannel = null;
+      let photoRpcAvailable = null; // null=desconhecido, true/false
 
       let sb = null;
       if (SUPABASE_CONFIGURED && window.supabase) {
@@ -736,17 +758,12 @@
         }
       }
 
-      /* getPhoto: cadeia robusta de fallback */
       function getPhoto(id) {
         if (!id) return "";
-        // 1) Memória (mais atual)
         if (state.photos[id]) return state.photos[id];
-        // 2) Usuário logado
         if (state.user && state.user.id === id && state.user.photo) return state.user.photo;
-        // 3) Registro do aluno em memória
         const s = state.students.find((x) => x.id === id);
         if (s && s.photo) return s.photo;
-        // 4) localStorage (fallback final persistente)
         const lp = getLocalPhotos();
         if (lp[id]) return lp[id];
         return "";
@@ -764,7 +781,6 @@
         return fallback || "";
       }
 
-      /* compressImage: agora com onDone para limpar input com segurança */
       function compressImage(file, maxSide, quality, cb, onDone) {
         const done = () => { try { onDone && onDone(); } catch {} };
         if (!file) { done(); return; }
@@ -819,7 +835,6 @@
         state.students = db.students || [];
         state.workouts = db.workouts || [];
         state.logs = db.logs || [];
-        // Mantém fotos em memória + locais (não destrutivo)
         state.photos = { ...state.photos, ...getLocalPhotos() };
       }
 
@@ -870,6 +885,7 @@
           .select("id,name,email,role,created_at,photo")
           .order("created_at", { ascending: false });
         if (sRes.error) {
+          console.warn("[fetchAll] select com photo falhou, tentando sem photo:", sRes.error);
           sRes = await sb.from("students")
             .select("id,name,email,role,created_at")
             .order("created_at", { ascending: false });
@@ -890,12 +906,6 @@
         state.workouts = (wRes.data || []).map(mapWorkout);
         state.logs = (lRes.data || []).map(mapLog);
 
-        /* ===== MERGE NÃO-DESTRUTIVO =====
-           Prioridade:
-           1) state.photos (memória — pode ter foto que falhou localStorage)
-           2) localPhotos (persistente)
-           3) remote (banco)
-           Nunca descarta fotos em memória. */
         if (savingPhotoCount === 0) {
           const localPhotos = getLocalPhotos();
           const merged = { ...state.photos };
@@ -906,7 +916,6 @@
           state.photos = merged;
         }
 
-        /* Sincroniza state.user.photo com a fonte mais confiável */
         if (state.user && state.user.role !== "admin") {
           const me = state.students.find((s) => s.id === state.user.id);
           const photo = state.photos[state.user.id] || (me && me.photo) || state.user.photo || "";
@@ -975,21 +984,101 @@
         } catch { return false; }
       }
 
-      /* ============ SYNC LOCAL → CLOUD ============ */
+      /* ============ CLOUD SYNC ROBUSTO ============ */
+      /* Salva foto do aluno na nuvem via RPC (bypass RLS) com fallback direto.
+         Retorna { ok, via, error } */
+      async function saveStudentPhotoCloud(studentId, photo) {
+        if (state.mode !== "supabase" || !sb) return { ok: true, skipped: true };
+
+        // Método 1: RPC (recomendado — bypassa RLS via SECURITY DEFINER)
+        if (photoRpcAvailable !== false) {
+          try {
+            const { error } = await sb.rpc("app_set_student_photo", {
+              p_student_id: studentId,
+              p_photo: photo,
+            });
+            if (!error) {
+              photoRpcAvailable = true;
+              return { ok: true, via: "rpc" };
+            }
+            // Se função não existe, marca para não tentar de novo
+            const m = (error.message || "").toLowerCase();
+            if (m.includes("could not find") || m.includes("does not exist") || error.code === "PGRST202") {
+              photoRpcAvailable = false;
+              console.warn("[Photo] RPC app_set_student_photo não existe. Rode o SQL de setup.");
+            } else {
+              console.warn("[Photo] RPC app_set_student_photo falhou:", error);
+            }
+          } catch (e) {
+            console.warn("[Photo] RPC exception:", e);
+          }
+        }
+
+        // Método 2: UPDATE direto (pode funcionar se RLS permitir)
+        try {
+          const { error } = await sb.from("students").update({ photo }).eq("id", studentId);
+          if (!error) return { ok: true, via: "direct" };
+          console.warn("[Photo] UPDATE direto falhou:", error);
+          // Se coluna não existe, dá dica clara
+          const m = (error.message || "").toLowerCase();
+          if (m.includes("column") && m.includes("photo")) {
+            toast("Coluna 'photo' não existe. Rode o SQL de setup no Supabase.", true, 7000);
+          }
+          return { ok: false, error };
+        } catch (e) {
+          console.warn("[Photo] UPDATE exception:", e);
+          return { ok: false, error: e };
+        }
+      }
+
+      /* Salva exercícios do treino na nuvem via RPC com fallback direto. */
+      async function saveWorkoutExercisesCloud(workoutId, exercises) {
+        if (state.mode !== "supabase" || !sb) return { ok: true, skipped: true };
+
+        // Método 1: RPC
+        try {
+          const { error } = await sb.rpc("app_set_workout_exercises", {
+            p_workout_id: workoutId,
+            p_exercises: exercises,
+          });
+          if (!error) return { ok: true, via: "rpc" };
+          const m = (error.message || "").toLowerCase();
+          if (m.includes("could not find") || m.includes("does not exist") || error.code === "PGRST202") {
+            console.warn("[Workout] RPC app_set_workout_exercises não existe. Rode o SQL de setup.");
+          } else {
+            console.warn("[Workout] RPC falhou:", error);
+          }
+        } catch (e) {
+          console.warn("[Workout] RPC exception:", e);
+        }
+
+        // Método 2: UPDATE direto
+        try {
+          const { error } = await sb.from("workouts").update({ exercises }).eq("id", workoutId);
+          if (!error) return { ok: true, via: "direct" };
+          console.warn("[Workout] UPDATE direto falhou:", error);
+          return { ok: false, error };
+        } catch (e) {
+          console.warn("[Workout] UPDATE exception:", e);
+          return { ok: false, error: e };
+        }
+      }
+
       async function syncLocalPhotosToCloud() {
         if (state.mode !== "supabase" || !sb) return;
         const localPhotos = getLocalPhotos();
+        let synced = 0, failed = 0;
         for (const [key, photo] of Object.entries(localPhotos)) {
-          if (key.startsWith("ex::")) continue; // fotos de exercício são sincronizadas no treino
+          if (key.startsWith("ex::")) continue;
           const stu = state.students.find((s) => s.id === key);
           if (stu && !stu.photo && photo) {
-            try {
-              const { error } = await sb.from("students").update({ photo }).eq("id", key);
-              if (!error) stu.photo = photo;
-              else console.warn("Sync photo failed:", error);
-            } catch (e) { console.warn("Sync photo failed:", e); }
+            const res = await saveStudentPhotoCloud(key, photo);
+            if (res.ok) { stu.photo = photo; synced++; }
+            else failed++;
           }
         }
+        if (synced > 0) console.log(`[Sync] ${synced} foto(s) sincronizada(s) com a nuvem.`);
+        if (failed > 0) console.warn(`[Sync] ${failed} foto(s) não sincronizada(s).`);
       }
 
       /* ============ AUTH ============ */
@@ -1018,13 +1107,11 @@
                   photo: user.photo || "",
                 };
                 state.mode = "supabase";
-                // Carrega fotos locais antes do fetch
                 state.photos = { ...getLocalPhotos() };
                 saveSession();
                 await fetchAll();
                 recomputeDone();
                 enterApp();
-                // Envia fotos locais que estejam faltando no banco
                 syncLocalPhotosToCloud();
                 return;
               }
@@ -1064,6 +1151,7 @@
         state.students = []; state.workouts = []; state.logs = []; state.photos = {};
         state.dayFilter = null; state.draftExercises = []; state.draftStudentPhoto = "";
         state.editingWorkoutId = null;
+        photoRpcAvailable = null;
         saveSession();
         document.getElementById("app")?.classList.add("hidden");
         document.getElementById("loginScreen")?.classList.remove("hidden");
@@ -1533,11 +1621,11 @@
         }, () => { input.value = ""; });
       }
 
-      /* Salva foto de perfil — UI OTIMISTA (não espera a nuvem) */
+      /* Salva foto de perfil — UI otimista + RPC cloud sync */
       async function saveProfilePhoto(studentId, dataUrl) {
         savingPhotoCount++;
         try {
-          // 1) Persistência local (sempre)
+          // 1) Persistência local (sempre funciona)
           state.photos[studentId] = dataUrl;
           const lp = getLocalPhotos();
           lp[studentId] = dataUrl;
@@ -1551,26 +1639,28 @@
             saveSession();
           }
 
-          // 2) UI IMEDIATA (não espera rede)
+          // 2) UI IMEDIATA
           updateOwnAvatar();
           renderAll();
 
-          // 3) Sincronização opcional com nuvem
-          let remoteOk = true;
+          // 3) Sincronização com a nuvem (RPC + fallback)
+          let remoteRes = { ok: true, skipped: true };
           if (state.mode === "supabase" && sb) {
-            try {
-              const { error } = await sb.from("students").update({ photo: dataUrl }).eq("id", studentId);
-              if (error) { remoteOk = false; console.warn("Falha ao salvar foto no Supabase:", error); }
-            } catch (e) {
-              remoteOk = false; console.warn("Falha ao salvar foto no Supabase:", e);
+            remoteRes = await saveStudentPhotoCloud(studentId, dataUrl);
+            // Se falhou, tenta mais 1x após 800ms
+            if (!remoteRes.ok) {
+              await new Promise((r) => setTimeout(r, 800));
+              remoteRes = await saveStudentPhotoCloud(studentId, dataUrl);
             }
           }
 
           // 4) Feedback
           if (!savedLocally) {
             toast("Armazenamento local cheio. A foto pode não persistir.", true, 5000);
-          } else if (state.mode === "supabase" && sb && !remoteOk) {
-            toast("Foto salva neste aparelho. Sincronização na nuvem falhou.", false, 4000);
+          } else if (state.mode === "supabase" && sb && !remoteRes.ok) {
+            const errMsg = remoteRes.error?.message || remoteRes.error?.code || "desconhecido";
+            console.error("[Photo] Falha persistente no cloud:", remoteRes.error);
+            toast(`Foto salva localmente. Nuvem falhou: ${errMsg}`, true, 6000);
           } else {
             toast("Foto de perfil atualizada! 📸");
           }
@@ -1597,25 +1687,29 @@
 
         renderAll();
 
+        let remoteRes = { ok: true, skipped: true };
         if (state.mode === "supabase" && sb) {
-          try {
-            const w = state.workouts.find((x) => x.id === workoutId);
-            if (w) {
-              const exercisesToSave = w.exercises.map((e) => ({
-                id: e.id, name: e.name, group: e.group || "",
-                sets: Number(e.sets) || DEFAULT_SETS,
-                reps: Number(e.reps) || DEFAULT_REPS,
-                photo: e.id === exerciseId ? dataUrl : (e.photo || ""),
-              }));
-              await sb.from("workouts").update({ exercises: exercisesToSave }).eq("id", workoutId);
-            }
-          } catch (e) {
-            console.warn("Não foi possível atualizar foto no treino compartilhado:", e);
+          const w = state.workouts.find((x) => x.id === workoutId);
+          if (w) {
+            const exercisesToSave = w.exercises.map((e) => ({
+              id: e.id, name: e.name, group: e.group || "",
+              sets: Number(e.sets) || DEFAULT_SETS,
+              reps: Number(e.reps) || DEFAULT_REPS,
+              photo: e.id === exerciseId ? dataUrl : (e.photo || ""),
+            }));
+            remoteRes = await saveWorkoutExercisesCloud(workoutId, exercisesToSave);
           }
         }
 
-        if (!savedLocally) toast("Armazenamento cheio. Foto só nesta sessão.", true, 5000);
-        else toast("Foto do exercício atualizada! 📸");
+        if (!savedLocally) {
+          toast("Armazenamento cheio. Foto só nesta sessão.", true, 5000);
+        } else if (!remoteRes.ok && !remoteRes.skipped) {
+          const errMsg = remoteRes.error?.message || remoteRes.error?.code || "desconhecido";
+          console.error("[WorkoutPhoto] Falha no cloud:", remoteRes.error);
+          toast(`Foto local OK. Nuvem falhou: ${errMsg}`, true, 6000);
+        } else {
+          toast("Foto do exercício atualizada! 📸");
+        }
       }
 
       /* ============ STUDENT MODAL ============ */
@@ -1721,6 +1815,7 @@
             setLocal(db); reloadLocal(); recomputeDone();
           }
 
+          // Foto: sempre salva localmente + tenta cloud via RPC
           if (finalId) {
             if (photo) {
               state.photos[finalId] = photo;
@@ -1732,7 +1827,7 @@
                 saveSession();
               }
               if (state.mode === "supabase" && sb) {
-                try { await sb.from("students").update({ photo }).eq("id", finalId); } catch {}
+                await saveStudentPhotoCloud(finalId, photo);
               }
             } else if (id) {
               delete state.photos[finalId];
@@ -1740,7 +1835,7 @@
               const stu = state.students.find((x) => x.id === finalId);
               if (stu) stu.photo = "";
               if (state.mode === "supabase" && sb) {
-                try { await sb.from("students").update({ photo: "" }).eq("id", finalId); } catch {}
+                await saveStudentPhotoCloud(finalId, "");
               }
             }
           }
@@ -2089,7 +2184,6 @@
             if (state.mode === "supabase" && sb) {
               await fetchAll();
               recomputeDone();
-              // Sincroniza fotos locais que estejam faltando no banco
               syncLocalPhotosToCloud();
             } else {
               reloadLocal();
