@@ -1,0 +1,3314 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101a16" />
+    <title>academia | Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              pulse: {
+                950: "#0b120f",
+                900: "#101a16",
+                800: "#17251e",
+                700: "#22362b",
+                500: "#a3e635",
+                400: "#bef264",
+              },
+            },
+            boxShadow: { glow: "0 0 35px rgba(163,230,53,.15)" },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        overflow-x: hidden;
+        width: 100%;
+      }
+      body {
+        font-family: "DM Sans", sans-serif;
+        background: #0b120f;
+        color: #edf4ee;
+        -webkit-tap-highlight-color: transparent;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      button,
+      .btn,
+      .navbtn,
+      .day-pill {
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .glass {
+        background: linear-gradient(
+          145deg,
+          rgba(30, 48, 38, 0.92),
+          rgba(17, 29, 22, 0.92)
+        );
+        border: 1px solid rgba(190, 242, 100, 0.1);
+        backdrop-filter: blur(14px);
+      }
+      .muted {
+        color: #91a397;
+      }
+      .navbtn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 13px;
+        color: #9eafa4;
+        text-align: left;
+        transition: 0.2s;
+      }
+      .navbtn:hover,
+      .navbtn.active {
+        background: rgba(163, 230, 53, 0.12);
+        color: #bef264;
+      }
+      .navbtn.active {
+        box-shadow: inset 3px 0 #a3e635;
+      }
+      .field {
+        width: 100%;
+        background: #101a16;
+        border: 1px solid #314439;
+        border-radius: 12px;
+        padding: 11px 13px;
+        color: #eff7ef;
+        outline: none;
+        transition: 0.2s;
+        font-size: 16px;
+        min-width: 0;
+      }
+      .field:focus {
+        border-color: #a3e635;
+        box-shadow: 0 0 0 3px #a3e63520;
+      }
+      .pass-wrap {
+        position: relative;
+      }
+      .pass-toggle {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        color: #91a397;
+        transition: 0.2s;
+      }
+      .pass-toggle:hover {
+        background: #ffffff14;
+        color: #bef264;
+      }
+      .field.has-toggle {
+        padding-right: 46px;
+      }
+      .btn {
+        border-radius: 12px;
+        padding: 10px 15px;
+        font-weight: 700;
+        transition: 0.2s;
+        white-space: nowrap;
+      }
+      .btn-primary {
+        background: #a3e635;
+        color: #15200e;
+      }
+      .btn-primary:hover {
+        background: #bef264;
+        transform: translateY(-1px);
+      }
+      .btn-primary:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn-ghost {
+        background: #ffffff0b;
+        border: 1px solid #ffffff16;
+        color: #e8f1e9;
+      }
+      .btn-ghost:hover {
+        background: #ffffff16;
+      }
+      .btn-ghost:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .stat {
+        background: linear-gradient(145deg, #1a2a20, #111c16);
+        border: 1px solid #b7ed5b18;
+        border-radius: 18px;
+      }
+      .page {
+        display: none;
+        animation: rise 0.35s ease;
+      }
+      .page.active {
+        display: block;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 #a3e63555;
+        }
+        50% {
+          box-shadow: 0 0 0 8px #a3e63500;
+        }
+      }
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        background: #a3e635;
+        border-radius: 50%;
+        animation: pulse 1.8s infinite;
+        transition: background 0.3s;
+        flex-shrink: 0;
+      }
+      .progress {
+        height: 7px;
+        background: #ffffff12;
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .progress > span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #84cc16, #d9f99d);
+        border-radius: 99px;
+        transition: width 0.3s;
+      }
+      .table-row {
+        border-bottom: 1px solid #ffffff0d;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 99px;
+        background: #a3e63518;
+        color: #bef264;
+        white-space: nowrap;
+      }
+      .modal-back {
+        position: fixed;
+        inset: 0;
+        background: #000b;
+        display: none;
+        align-items: flex-start;
+        justify-content: center;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 20px;
+        z-index: 50;
+      }
+      .modal-back.open {
+        display: flex;
+      }
+      .modal-back.top {
+        z-index: 70;
+      }
+      .modal {
+        margin: auto;
+        width: 100%;
+        max-width: 640px;
+        max-height: 92vh;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+        background: #142119;
+        border: 1px solid #526b4d;
+        border-radius: 22px;
+        padding: 22px;
+        animation: rise 0.2s ease;
+        overflow-wrap: anywhere;
+      }
+      .toast {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        background: #d9f99d;
+        color: #17220e;
+        padding: 12px 18px;
+        border-radius: 12px;
+        font-weight: 700;
+        z-index: 90;
+        box-shadow: 0 10px 40px #0008;
+        animation: rise 0.2s ease;
+        max-width: calc(100vw - 32px);
+        word-break: break-word;
+      }
+      .toast.err {
+        background: #fecdd3;
+        color: #4c0519;
+      }
+      .mobile-nav {
+        display: none;
+      }
+      .ex-thumb {
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        object-fit: cover;
+        display: block;
+        background: #0d1712;
+      }
+      .ex-thumb-empty {
+        border-radius: 12px;
+        border: 1px dashed rgba(163, 230, 53, 0.25);
+        display: grid;
+        place-items: center;
+        color: #a3e635;
+        background: rgba(163, 230, 53, 0.05);
+        font-size: 18px;
+      }
+      .thumb-btn {
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: zoom-in;
+        line-height: 0;
+        flex-shrink: 0;
+      }
+      .day-pill {
+        transition: 0.2s;
+        cursor: pointer;
+      }
+      .day-pill:hover {
+        background: rgba(163, 230, 53, 0.16);
+      }
+      .avatar-wrap {
+        border-radius: 9999px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        line-height: 1;
+      }
+      .avatar-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .photo-picker {
+        position: relative;
+        cursor: pointer;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      .photo-picker input[type="file"] {
+        display: none;
+      }
+      .camera-badge {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        width: 26px;
+        height: 26px;
+        border-radius: 9999px;
+        background: #a3e635;
+        color: #15200e;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        border: 2px solid #142119;
+        pointer-events: none;
+      }
+      /* 🆕 botão de câmera sobre o thumbnail do exercício (aluno) */
+      .ex-photo-wrap {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        flex-shrink: 0;
+      }
+      .ex-photo-picker {
+        position: absolute;
+        bottom: -4px;
+        right: -4px;
+        cursor: pointer;
+        line-height: 0;
+        z-index: 2;
+      }
+      .ex-photo-picker .camera-badge {
+        position: static;
+        width: 22px;
+        height: 22px;
+        font-size: 11px;
+        border: 2px solid #142119;
+        border-radius: 9999px;
+        background: #a3e635;
+        color: #15200e;
+        display: grid;
+        place-items: center;
+      }
+      @media (max-width: 1023px) {
+        .sidebar {
+          display: none !important;
+        }
+        .mobile-nav {
+          display: flex;
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          z-index: 30;
+          background: #111d16ed;
+          backdrop-filter: blur(16px);
+          border-top: 1px solid #ffffff15;
+          justify-content: space-around;
+          padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+        }
+        .mobile-nav button {
+          font-size: 10px;
+          color: #9eafa4;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
+          padding: 6px 10px;
+          border-radius: 10px;
+          flex: 1;
+          max-width: 100px;
+        }
+        .mobile-nav button.active {
+          color: #bef264;
+          background: rgba(163, 230, 53, 0.1);
+        }
+        .main {
+          margin-left: 0 !important;
+          padding: 14px 12px calc(92px + env(safe-area-inset-bottom)) !important;
+          width: 100%;
+        }
+        .topbar {
+          padding: 10px 4px !important;
+          margin-bottom: 18px !important;
+        }
+        .hide-mobile {
+          display: none !important;
+        }
+        .grid-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        .modal-back {
+          padding: 8px;
+          align-items: flex-start;
+        }
+        .modal {
+          padding: 16px;
+          border-radius: 18px;
+          max-height: 90vh;
+        }
+        .toast {
+          bottom: calc(82px + env(safe-area-inset-bottom));
+        }
+        #dayStrip {
+          gap: 4px !important;
+        }
+        .day-pill {
+          padding: 6px 2px !important;
+        }
+        .student-row-actions {
+          width: 100%;
+        }
+      }
+      @media (max-width: 420px) {
+        .main {
+          padding: 12px 8px calc(92px + env(safe-area-inset-bottom)) !important;
+        }
+        .btn {
+          padding: 8px 11px;
+          font-size: 12px;
+        }
+        .topbar h1 {
+          font-size: 1.15rem !important;
+        }
+        .stat .text-2xl,
+        .stat .text-3xl {
+          font-size: 1.35rem !important;
+        }
+      }
+      @media (max-width: 340px) {
+        .mobile-nav button {
+          padding: 6px 4px;
+          font-size: 9px;
+        }
+        .day-pill {
+          padding: 4px 1px !important;
+        }
+        .day-pill .text-sm {
+          font-size: 11px !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- LOGIN -->
+    <div
+      id="loginScreen"
+      class="min-h-screen flex items-center justify-center p-4 sm:p-5 relative overflow-hidden"
+    >
+      <div
+        class="absolute -right-24 -top-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"
+      ></div>
+      <div
+        class="absolute -left-24 -bottom-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-lime-300/5 blur-3xl pointer-events-none"
+      ></div>
+      <div
+        class="glass rounded-3xl p-6 sm:p-7 md:p-9 w-full max-w-md relative shadow-glow"
+      >
+        <div class="flex items-center gap-3 mb-8">
+          <div
+            class="w-12 h-12 rounded-2xl overflow-hidden bg-lime-400 text-[#14200e] grid place-items-center text-2xl font-black shrink-0"
+          >
+            <img
+              src="logui.jpeg"
+              alt="Logo"
+              class="w-full h-full object-cover"
+              onerror="
+                this.style.display = 'none';
+                this.parentElement.textContent = 'P';
+              "
+            />
+          </div>
+          <div>
+            <div class="font-extrabold tracking-wide text-xl">
+              ACAD<span class="text-lime-300">EMIA-FITNESS</span>
+            </div>
+            <div class="text-[10px] tracking-[.25em] muted">
+              ACADEMIA INTELIGENTE
+            </div>
+          </div>
+        </div>
+        <h1 class="text-2xl font-extrabold">Bem-vindo de volta</h1>
+        <p class="text-sm muted mt-1 mb-6">
+          Entre para acessar seus treinos da semana.
+        </p>
+        <form id="loginForm" class="space-y-4" autocomplete="off">
+          <div>
+            <label class="text-xs muted block mb-1">E-mail</label>
+            <input
+              id="loginEmail"
+              type="email"
+              class="field"
+              required
+              placeholder="voce@email.com"
+              autocomplete="username"
+            />
+          </div>
+          <div>
+            <label class="text-xs muted block mb-1">Senha</label>
+            <input
+              id="loginPass"
+              type="password"
+              class="field"
+              required
+              placeholder="••••••"
+              autocomplete="current-password"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary w-full" id="loginBtn">
+            Entrar
+          </button>
+        </form>
+        <div
+          id="supabaseWarning"
+          class="mt-4 p-3 rounded-xl bg-amber-300/10 text-xs text-amber-100 leading-relaxed hidden"
+        >
+          ⚠️ <b>Modo local ativo.</b> Funciona só neste aparelho. Verifique sua
+          conexão/Supabase.
+        </div>
+        <div class="mt-4 flex items-center justify-center gap-2 text-xs muted">
+          <span class="live-dot" id="loginConnDot"></span>
+          <span id="loginConnLabel">Verificando…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- APP -->
+    <div id="app" class="hidden min-h-screen">
+      <aside
+        class="sidebar fixed left-0 top-0 bottom-0 w-[250px] p-5 border-r border-white/10 bg-[#0e1812] z-20 flex flex-col overflow-y-auto"
+      >
+        <div class="flex items-center gap-3 px-2 mb-8 mt-2">
+          <div
+            class="w-11 h-11 rounded-2xl overflow-hidden bg-lime-400 text-[#14200e] grid place-items-center text-2xl font-black shrink-0"
+          >
+            <img
+              src="foto.png"
+              alt="Logo"
+              class="w-full h-full object-cover"
+              onerror="
+                this.style.display = 'none';
+                this.parentElement.textContent = 'P';
+              "
+            />
+          </div>
+          <div>
+            <div class="font-extrabold tracking-wide text-lg">
+              PULSE<span class="text-lime-300">FIT</span>
+            </div>
+            <div class="text-[10px] tracking-[.25em] muted">
+              ACADEMIA INTELIGENTE
+            </div>
+          </div>
+        </div>
+        <div
+          class="text-[10px] uppercase tracking-[.2em] muted px-3 mb-3"
+          id="menuLabel"
+        >
+          Menu principal
+        </div>
+        <nav id="mainNav" class="space-y-1"></nav>
+        <div
+          class="mt-6 p-4 rounded-2xl bg-lime-300/10 border border-lime-300/15"
+        >
+          <div class="text-lime-200 text-sm font-bold" id="sideInfoTitle">
+            Academia em movimento
+          </div>
+          <p class="text-xs muted mt-2 leading-relaxed" id="sideInfoText">
+            Organize os treinos e acompanhe a evolução de cada aluno.
+          </p>
+          <div class="flex items-center gap-2 mt-4 text-xs text-lime-200">
+            <span class="live-dot" id="connDot"></span>
+            <span id="connLabel">Sistema ativo</span>
+          </div>
+        </div>
+        <div class="mt-auto pt-6">
+          <div class="flex items-center gap-2 mb-3">
+            <div
+              class="avatar-wrap w-9 h-9 bg-lime-300 text-green-950 font-black text-sm"
+              id="avatar"
+            >
+              PF
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate" id="userName">—</div>
+              <div class="text-[11px] muted truncate" id="userRole">—</div>
+            </div>
+          </div>
+          <button class="btn btn-ghost w-full text-sm" onclick="logout()">
+            Sair da conta
+          </button>
+        </div>
+      </aside>
+
+      <main class="main ml-[250px] p-7 lg:p-9">
+        <header
+          class="topbar flex items-center justify-between mb-6 sm:mb-8 px-1 gap-3"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] sm:text-xs muted tracking-widest uppercase">
+              Painel de controle
+            </div>
+            <h1
+              id="pageTitle"
+              class="text-xl sm:text-2xl md:text-3xl font-extrabold mt-1 truncate"
+            >
+              Visão geral
+            </h1>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="hide-mobile text-right">
+              <div
+                class="text-sm font-bold truncate max-w-[180px]"
+                id="topUserName"
+              >
+                Pulse Fit
+              </div>
+              <div class="text-xs muted" id="topUserRole">Área do personal</div>
+            </div>
+            <div
+              class="avatar-wrap w-10 h-10 bg-lime-300 text-green-950 font-black"
+              id="topAvatar"
+            >
+              PF
+            </div>
+          </div>
+        </header>
+
+        <!-- Dashboard -->
+        <section id="dashboard" class="page">
+          <div
+            class="glass rounded-3xl p-5 sm:p-6 md:p-8 mb-6 relative overflow-hidden"
+          >
+            <div
+              class="absolute -right-12 -top-20 w-64 h-64 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"
+            ></div>
+            <div class="relative max-w-2xl">
+              <span class="tag">SEU ESPAÇO, SUA EVOLUÇÃO</span>
+              <h2
+                class="text-2xl sm:text-3xl md:text-4xl font-extrabold mt-4 leading-tight"
+              >
+                Treino inteligente.<br /><span class="text-lime-300"
+                  >Resultados reais.</span
+                >
+              </h2>
+              <p class="muted mt-3 max-w-lg text-sm sm:text-base">
+                Gerencie alunos, monte fichas personalizadas e acompanhe cada
+                repetição em um só lugar.
+              </p>
+              <div class="flex flex-wrap gap-3 mt-6">
+                <button class="btn btn-primary" onclick="openStudentModal()">
+                  ＋ Cadastrar aluno
+                </button>
+                <button class="btn btn-ghost" onclick="showPage('treinos')">
+                  Montar treino →
+                </button>
+              </div>
+            </div>
+          </div>
+          <div
+            class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 grid-stats mb-7"
+          >
+            <div class="stat p-4 md:p-5">
+              <div class="muted text-xs">Alunos</div>
+              <div
+                id="statStudents"
+                class="text-2xl sm:text-3xl font-extrabold mt-2"
+              >
+                0
+              </div>
+              <div class="text-xs text-lime-300 mt-2">Base de alunos</div>
+            </div>
+            <div class="stat p-4 md:p-5">
+              <div class="muted text-xs">Fichas</div>
+              <div
+                id="statWorkouts"
+                class="text-2xl sm:text-3xl font-extrabold mt-2"
+              >
+                0
+              </div>
+              <div class="text-xs text-lime-300 mt-2">Treinos criados</div>
+            </div>
+            <div class="stat p-4 md:p-5">
+              <div class="muted text-xs">Séries feitas</div>
+              <div
+                id="statDone"
+                class="text-2xl sm:text-3xl font-extrabold mt-2"
+              >
+                0
+              </div>
+              <div class="text-xs text-lime-300 mt-2" id="statDoneSub">
+                Registros
+              </div>
+            </div>
+            <div class="stat p-4 md:p-5">
+              <div class="muted text-xs">Ativos agora</div>
+              <div
+                id="statLive"
+                class="text-2xl sm:text-3xl font-extrabold mt-2"
+              >
+                0
+              </div>
+              <div class="flex items-center gap-2 text-xs text-lime-300 mt-2">
+                <span class="live-dot"></span> Sessões
+              </div>
+            </div>
+          </div>
+          <div class="grid lg:grid-cols-[1.3fr_.7fr] gap-5">
+            <div class="glass rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-lg">Alunos recentes</h3>
+                  <p class="text-xs muted">Acesso rápido aos cadastros</p>
+                </div>
+                <button
+                  class="text-lime-300 text-sm shrink-0"
+                  onclick="showPage('alunos')"
+                >
+                  Ver todos →
+                </button>
+              </div>
+              <div id="recentStudents" class="space-y-3">
+                <p class="muted text-sm py-5 text-center">
+                  Nenhum aluno cadastrado ainda.
+                </p>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-5">
+              <h3 class="font-bold text-lg">Horário</h3>
+              <p class="text-xs muted mt-1 mb-5">
+                A academia abre de segunda a sexta-feira.
+              </p>
+              <div class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                  <span class="muted">Seg a Sex</span><b>06:00 – 22:00</b>
+                </div>
+                <div class="flex justify-between">
+                  <span class="muted">Sábado</span
+                  ><span class="text-rose-300">Fechado</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="muted">Domingo</span
+                  ><span class="text-rose-300">Fechado</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Alunos -->
+        <section id="alunos" class="page">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="min-w-0">
+              <h2 class="text-xl font-bold">Cadastro de alunos</h2>
+              <p class="text-sm muted">
+                Gerencie dados, acesso, fichas e veja a semana completa de cada
+                aluno.
+              </p>
+            </div>
+            <button class="btn btn-primary" onclick="openStudentModal()">
+              ＋ Novo aluno
+            </button>
+          </div>
+          <div class="glass rounded-2xl p-4 mb-4">
+            <input
+              id="studentSearch"
+              class="field"
+              placeholder="Buscar por nome ou e-mail..."
+              oninput="renderStudents()"
+            />
+          </div>
+          <div class="glass rounded-2xl overflow-hidden">
+            <div id="studentList" class="p-4">
+              <p class="muted text-center py-8">Nenhum aluno cadastrado.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Treinos -->
+        <section id="treinos" class="page">
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+            <div class="min-w-0">
+              <h2 class="text-xl font-bold">Fichas de treino</h2>
+              <p class="text-sm muted">
+                Personal define exercícios, séries, reps e dia.
+              </p>
+            </div>
+            <button class="btn btn-primary" onclick="openWorkoutModal()">
+              ＋ Criar ficha
+            </button>
+          </div>
+          <div
+            id="workoutList"
+            class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"
+          >
+            <p class="muted">Nenhuma ficha criada.</p>
+          </div>
+        </section>
+
+        <!-- Acompanhamento -->
+        <section id="acompanhamento" class="page">
+          <div class="mb-5">
+            <h2 class="text-xl font-bold">Acompanhamento ao vivo</h2>
+            <p class="text-sm muted">Exercícios registrados em tempo real.</p>
+          </div>
+          <div class="glass rounded-2xl p-4 mb-4">
+            <label class="text-xs muted block mb-2">Filtrar aluno</label>
+            <select id="liveFilter" class="field" onchange="renderLive()">
+              <option value="all">Todos os alunos</option>
+            </select>
+          </div>
+          <div id="liveList" class="space-y-4">
+            <p class="muted text-center py-8">Ainda não há atividades.</p>
+          </div>
+          <p class="text-xs muted mt-5" id="syncHint">
+            ✅ Sincronização em tempo real.
+          </p>
+        </section>
+
+        <!-- Meus treinos -->
+        <section id="meusTreinos" class="page">
+          <div
+            class="glass rounded-3xl p-5 sm:p-6 md:p-8 mb-6 relative overflow-hidden"
+          >
+            <div
+              class="absolute -right-12 -top-20 w-64 h-64 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"
+            ></div>
+            <div class="relative">
+              <div class="flex items-center gap-3 mb-5">
+                <label class="photo-picker" title="Alterar foto de perfil">
+                  <div
+                    id="studentSelfAvatar"
+                    class="avatar-wrap w-16 h-16 bg-lime-300/20 text-lime-300 font-bold text-xl"
+                  >
+                    👤
+                  </div>
+                  <span class="camera-badge">📷</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onchange="pickSelfPhoto(this)"
+                  />
+                </label>
+                <div class="min-w-0">
+                  <div class="text-[11px] muted">Foto de perfil</div>
+                  <div class="text-sm font-semibold text-lime-200">
+                    Toque na foto para alterar
+                  </div>
+                </div>
+              </div>
+
+              <span class="tag">SUA SEMANA DE TREINOS</span>
+              <h2
+                id="greeting"
+                class="text-xl sm:text-2xl md:text-3xl font-extrabold mt-4"
+              >
+                Olá!
+              </h2>
+              <p id="greetingSub" class="muted mt-2 text-sm"></p>
+              <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-6 max-w-lg">
+                <div class="stat p-3">
+                  <div class="muted text-[11px]">Fichas</div>
+                  <div
+                    id="stuStatWorkouts"
+                    class="text-xl sm:text-2xl font-extrabold mt-1"
+                  >
+                    0
+                  </div>
+                </div>
+                <div class="stat p-3">
+                  <div class="muted text-[11px]">Séries</div>
+                  <div
+                    id="stuStatSets"
+                    class="text-xl sm:text-2xl font-extrabold mt-1"
+                  >
+                    0
+                  </div>
+                </div>
+                <div class="stat p-3">
+                  <div class="muted text-[11px]">Exercícios</div>
+                  <div
+                    id="stuStatEx"
+                    class="text-xl sm:text-2xl font-extrabold mt-1"
+                  >
+                    0
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            id="dayStrip"
+            class="grid grid-cols-7 gap-1.5 md:gap-2 mb-6"
+          ></div>
+          <div
+            id="studentWorkoutList"
+            class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"
+          ></div>
+        </section>
+
+        <!-- Histórico -->
+        <section id="historico" class="page">
+          <div class="mb-5">
+            <h2 class="text-xl font-bold">Meu histórico</h2>
+            <p class="text-sm muted">Todas as séries que você registrou.</p>
+          </div>
+          <div id="studentHistory" class="space-y-3"></div>
+        </section>
+
+        <footer
+          class="mt-10 pt-5 border-t border-white/10 flex flex-wrap justify-between gap-2 text-xs muted"
+        >
+          <span>© 2026 Pulse Fit</span><span>Feito para evoluir com você.</span>
+        </footer>
+      </main>
+
+      <nav class="mobile-nav" id="mobileNav"></nav>
+    </div>
+
+    <!-- MODAIS -->
+    <div
+      id="studentModal"
+      class="modal-back"
+      onclick="if (event.target === this) closeModal('studentModal');"
+    >
+      <div class="modal">
+        <div class="flex justify-between items-center mb-5 gap-2">
+          <div class="min-w-0">
+            <h3 id="studentModalTitle" class="text-xl font-extrabold">
+              Cadastrar aluno
+            </h3>
+            <p id="studentModalSub" class="text-xs muted">Preencha os dados.</p>
+          </div>
+          <button
+            onclick="closeModal('studentModal')"
+            class="text-2xl muted shrink-0"
+          >
+            ×
+          </button>
+        </div>
+        <form id="studentForm" class="space-y-4">
+          <input type="hidden" id="studentEditId" />
+          <div class="flex flex-col items-center gap-2">
+            <label class="photo-picker" title="Escolher foto">
+              <div
+                id="studentPhotoPreview"
+                class="avatar-wrap w-24 h-24 bg-lime-300/20 text-lime-300 font-bold text-2xl"
+              >
+                👤
+              </div>
+              <span class="camera-badge">📷</span>
+              <input
+                type="file"
+                accept="image/*"
+                onchange="pickModalPhoto(this)"
+              />
+            </label>
+            <div class="flex gap-2">
+              <label class="btn btn-ghost text-xs cursor-pointer">
+                📷 Escolher foto
+                <input
+                  type="file"
+                  accept="image/*"
+                  style="display: none"
+                  onchange="pickModalPhoto(this)"
+                />
+              </label>
+              <button
+                type="button"
+                class="btn btn-ghost text-xs"
+                onclick="removeModalPhoto()"
+              >
+                Remover
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs muted block mb-1">Nome completo *</label>
+            <input
+              id="studentName"
+              class="field"
+              required
+              maxlength="90"
+              placeholder="Ex.: Ana Souza"
+              oninput="renderModalPhotoPreview()"
+            />
+          </div>
+          <div>
+            <label class="text-xs muted block mb-1">E-mail *</label>
+            <input
+              id="studentEmail"
+              type="email"
+              class="field"
+              required
+              placeholder="aluno@email.com"
+              autocomplete="off"
+            />
+          </div>
+          <div>
+            <label class="text-xs muted block mb-1" id="studentPassLabel"
+              >Senha *</label
+            >
+            <div class="pass-wrap">
+              <input
+                id="studentPass"
+                type="password"
+                class="field has-toggle"
+                minlength="4"
+                placeholder="Mínimo 4 caracteres"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                class="pass-toggle"
+                onclick="togglePass('studentPass', this)"
+                title="Mostrar senha"
+                aria-label="Mostrar senha"
+              >
+                👁
+              </button>
+            </div>
+            <p class="text-[11px] muted mt-1" id="studentPassHint">
+              Clique no olho para mostrar/ocultar a senha.
+            </p>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 flex-wrap">
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onclick="closeModal('studentModal')"
+            >
+              Cancelar
+            </button>
+            <button class="btn btn-primary" id="studentSaveBtn">
+              Salvar aluno
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="workoutModal"
+      class="modal-back"
+      onclick="if (event.target === this) closeModal('workoutModal');"
+    >
+      <div class="modal">
+        <div class="flex justify-between items-center mb-5 gap-2">
+          <div class="min-w-0">
+            <h3 class="text-xl font-extrabold">Criar ficha</h3>
+            <p class="text-xs muted">
+              Selecione aluno, dia e monte os exercícios.
+            </p>
+          </div>
+          <button
+            onclick="closeModal('workoutModal')"
+            class="text-2xl muted shrink-0"
+          >
+            ×
+          </button>
+        </div>
+        <form id="workoutForm" class="space-y-4">
+          <div>
+            <label class="text-xs muted block mb-1">Aluno *</label>
+            <select id="workoutStudent" class="field" required></select>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs muted block mb-1">Dia *</label>
+              <select id="workoutDay" class="field" required></select>
+            </div>
+            <div>
+              <label class="text-xs muted block mb-1">Personal *</label>
+              <input
+                id="trainerName"
+                class="field"
+                placeholder="Nome do personal"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs muted block mb-1">Nome da ficha *</label>
+            <input
+              id="workoutName"
+              class="field"
+              placeholder="Ex.: Treino A — Peito"
+              required
+            />
+          </div>
+          <div class="rounded-xl bg-white/5 p-3">
+            <div class="text-xs muted mb-2">📚 Adicionar do catálogo</div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="catalogExSelect" class="field text-sm"></select>
+              <button
+                type="button"
+                class="btn btn-primary text-xs shrink-0"
+                onclick="addCatalogExerciseFromModal()"
+              >
+                ＋ Adicionar
+              </button>
+            </div>
+          </div>
+          <div class="rounded-xl bg-white/5 p-3">
+            <div class="text-xs muted mb-2">
+              ✏️ Adicionar exercício personalizado
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="customExName"
+                class="field text-sm"
+                placeholder="Ex.: Supino com halteres"
+                maxlength="80"
+                autocomplete="off"
+              />
+              <select
+                id="customExGroup"
+                class="field text-sm sm:!w-auto"
+              ></select>
+              <button
+                type="button"
+                class="btn btn-primary text-xs shrink-0"
+                onclick="addCustomExerciseFromModal()"
+              >
+                ＋ Adicionar
+              </button>
+            </div>
+            <p class="text-[11px] muted mt-2">
+              Digite o nome e escolha um grupo (ou "Personalizado").
+            </p>
+          </div>
+          <div>
+            <label class="text-xs muted block mb-2">
+              🏋️ Exercícios da ficha
+              <span id="exCount" class="text-lime-300">(0)</span>
+            </label>
+            <div
+              id="selectedExercises"
+              class="space-y-2 max-h-80 overflow-auto pr-1"
+            >
+              <p class="muted text-sm text-center py-4">
+                Nenhum exercício adicionado ainda.
+              </p>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 flex-wrap">
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onclick="closeModal('workoutModal')"
+            >
+              Cancelar
+            </button>
+            <button class="btn btn-primary" id="workoutSaveBtn">
+              Salvar ficha
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="detailModal"
+      class="modal-back"
+      onclick="if (event.target === this) closeModal('detailModal');"
+    >
+      <div class="modal">
+        <div class="flex justify-between items-center mb-4 gap-2">
+          <div class="min-w-0">
+            <h3 id="detailTitle" class="text-xl font-extrabold truncate">
+              Ficha
+            </h3>
+            <p id="detailSub" class="text-xs muted truncate"></p>
+          </div>
+          <button
+            onclick="closeModal('detailModal')"
+            class="text-2xl muted shrink-0"
+          >
+            ×
+          </button>
+        </div>
+        <div id="detailContent"></div>
+      </div>
+    </div>
+
+    <div
+      id="weekModal"
+      class="modal-back"
+      onclick="if (event.target === this) closeModal('weekModal');"
+    >
+      <div class="modal" style="max-width: 860px">
+        <div class="flex justify-between items-center mb-4 gap-2">
+          <div class="min-w-0">
+            <h3 id="weekTitle" class="text-xl font-extrabold truncate">
+              Semana do aluno
+            </h3>
+            <p id="weekSub" class="text-xs muted"></p>
+          </div>
+          <button
+            onclick="closeModal('weekModal')"
+            class="text-2xl muted shrink-0"
+          >
+            ×
+          </button>
+        </div>
+        <div id="weekContent"></div>
+      </div>
+    </div>
+
+    <div
+      id="photoModal"
+      class="modal-back top"
+      onclick="if (event.target === this) closeModal('photoModal');"
+    >
+      <div class="modal" style="max-width: 460px; text-align: center">
+        <div
+          id="photoModalCaption"
+          class="text-sm font-bold text-lime-300 mb-3"
+        ></div>
+        <div id="photoModalImg"></div>
+        <button
+          class="btn btn-ghost w-full mt-4"
+          onclick="closeModal('photoModal')"
+        >
+          Fechar
+        </button>
+      </div>
+    </div>
+
+    <script>
+      /* =========================================================
+         PULSE FIT — v5.4 SUPABASE
+         - Visão completa da semana do aluno (admin)
+         - Filtro por dia na área do aluno
+         - Foto de perfil para alunos (upload + exibição)
+         - 🆕 Aluno pode alterar a foto de cada exercício do treino
+         - 100% responsivo: celular, tablet e desktop
+         - Logo foto.png na tela de login e barra lateral
+         ========================================================= */
+
+      const SUPABASE_URL = "https://ldpdytjuxppvpphzaouz.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_Tco6Nrhgmz2Tvter2wjhOw_j4GiwMXh";
+      const SUPABASE_CONFIGURED =
+        SUPABASE_URL.startsWith("https://") && !!SUPABASE_KEY;
+
+      const EXERCISES = {
+        "Atividades aeróbicas": ["Bicicleta", "Esteira", "Step"],
+        Peitorais: [
+          "Supino reto",
+          "Supino inclinado",
+          "Supino declinado",
+          "Voador peitoral",
+          "Crucifixo",
+          "Cross-over",
+        ],
+        Deltóides: [
+          "Desenvolvimento",
+          "Desenvolvimento máquina",
+          "Elevação lateral",
+          "Elevação frontal",
+          "Deltóide posterior",
+          "Remada alta",
+        ],
+        "Membros inferiores": [
+          "Agachamento",
+          "Extensora",
+          "Flexão horizontal",
+          "Adutora",
+          "Abdução",
+          "Glúteos",
+          "Pórtico",
+          "Leg press",
+        ],
+        Abdome: ["Reto abdominal", "Oblíquos", "Step"],
+        Dorsais: [
+          "Pulley costas",
+          "Pulley frente",
+          "Remada sentado",
+          "Remada pulley",
+          "Voador dorsal",
+          "Pull-over",
+          "Remada",
+          "Graviton",
+        ],
+        Bíceps: [
+          "Rosca direta",
+          "Rosca Scott",
+          "Rosca alternada",
+          "Rosca cônica",
+          "Rosca inversa",
+        ],
+        Tríceps: ["Pulley", "Testa", "Francês", "Diagonal"],
+        Panturrilha: ["Cadeira em pé", "Sentado"],
+      };
+
+      const KEY = "pulsefit_v5";
+      const SESSION_KEY = "pulsefit_session_v5";
+      const PHOTOS_KEY = "pulsefit_photos_v5";
+      const LOCAL_ADMIN_EMAIL = "micka@gmail.com";
+      const LOCAL_ADMIN_PASS = "mickacaDm@";
+      const RESERVED_EMAIL = LOCAL_ADMIN_EMAIL;
+
+      const MIN_SETS = 1,
+        MAX_SETS = 50,
+        DEFAULT_SETS = 3;
+      const MIN_REPS = 1,
+        MAX_REPS = 100,
+        DEFAULT_REPS = 12;
+
+      const PHOTO_MAX_SIDE = 260;
+      const PHOTO_QUALITY = 0.68;
+      const PHOTO_MAX_CHARS = 300000;
+
+      const AVATAR_MAX_SIDE = 200;
+      const AVATAR_QUALITY = 0.78;
+
+      const POLL_MS = 8000;
+      const LOGS_LIMIT = 500;
+
+      const DAYS = [
+        { id: "seg", label: "Segunda-feira", short: "Seg" },
+        { id: "ter", label: "Terça-feira", short: "Ter" },
+        { id: "qua", label: "Quarta-feira", short: "Qua" },
+        { id: "qui", label: "Quinta-feira", short: "Qui" },
+        { id: "sex", label: "Sexta-feira", short: "Sex" },
+        { id: "sab", label: "Sábado", short: "Sáb" },
+        { id: "dom", label: "Domingo", short: "Dom" },
+      ];
+
+      const MENUS = {
+        admin: [
+          { id: "dashboard", icon: "◫", label: "Visão geral", short: "Início" },
+          { id: "alunos", icon: "♙", label: "Alunos", short: "Alunos" },
+          {
+            id: "treinos",
+            icon: "▤",
+            label: "Fichas de treino",
+            short: "Treinos",
+          },
+          {
+            id: "acompanhamento",
+            icon: "◉",
+            label: "Acompanhamento",
+            short: "Ao vivo",
+          },
+        ],
+        aluno: [
+          {
+            id: "meusTreinos",
+            icon: "▤",
+            label: "Meus treinos",
+            short: "Treinos",
+          },
+          {
+            id: "historico",
+            icon: "◷",
+            label: "Histórico",
+            short: "Histórico",
+          },
+        ],
+      };
+
+      const TITLES = {
+        dashboard: "Visão geral",
+        alunos: "Alunos",
+        treinos: "Fichas de treino",
+        acompanhamento: "Acompanhamento ao vivo",
+        meusTreinos: "Meus treinos da semana",
+        historico: "Meu histórico",
+      };
+
+      const uid = () =>
+        window.crypto && crypto.randomUUID
+          ? crypto.randomUUID()
+          : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+
+      const initials = (n) =>
+        String(n || "?")
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((x) => x[0])
+          .join("")
+          .toUpperCase();
+
+      const todayId = () => DAYS[(new Date().getDay() + 6) % 7].id;
+      const dayLabel = (id) =>
+        DAYS.find((d) => d.id === id)?.label || "Sem dia definido";
+
+      const doneOf = (ex) => Number(ex?.done || 0);
+      const canRegister = (ex) => doneOf(ex) < Number(ex?.sets || 0);
+      const canUndo = (ex) => doneOf(ex) > 0;
+      const isDoneLog = (l) => l && l.status !== "failed";
+
+      function toast(t, isErr, ms) {
+        const el = document.createElement("div");
+        el.className = "toast" + (isErr ? " err" : "");
+        el.textContent = t;
+        document.body.append(el);
+        setTimeout(() => el.remove(), ms || (isErr ? 4200 : 2600));
+      }
+
+      function openModal(id) {
+        document.getElementById(id)?.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      function closeModal(id) {
+        document.getElementById(id)?.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      function togglePass(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        btn.textContent = showing ? "👁" : "🙈";
+        btn.title = showing ? "Mostrar senha" : "Ocultar senha";
+        btn.setAttribute("aria-label", btn.title);
+      }
+
+      /* ============ STATE ============ */
+      const state = {
+        user: null,
+        mode: "local",
+        page: "dashboard",
+        students: [],
+        workouts: [],
+        logs: [],
+        photos: {},
+        editingWorkoutId: null,
+        draftExercises: [],
+        draftStudentPhoto: "",
+        dayFilter: null,
+      };
+
+      let sb = null;
+      if (SUPABASE_CONFIGURED && window.supabase) {
+        try {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        } catch (e) {
+          console.warn("Supabase init failed", e);
+        }
+      }
+
+      /* ============ FOTO HELPERS ============ */
+      function getLocalPhotos() {
+        try {
+          return JSON.parse(localStorage.getItem(PHOTOS_KEY)) || {};
+        } catch {
+          return {};
+        }
+      }
+      function setLocalPhotos(obj) {
+        try {
+          localStorage.setItem(PHOTOS_KEY, JSON.stringify(obj));
+        } catch (e) {
+          console.warn("Falha ao salvar fotos localmente:", e);
+        }
+      }
+      function getPhoto(id) {
+        if (!id) return "";
+        if (state.photos[id]) return state.photos[id];
+        const s = state.students.find((x) => x.id === id);
+        return s?.photo || "";
+      }
+
+      function compressImage(file, maxSide, quality, cb) {
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          toast("Selecione uma imagem.", true);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const canvas = document.createElement("canvas");
+              const scale = Math.min(
+                1,
+                maxSide / Math.max(img.width, img.height),
+              );
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              let dataUrl = canvas.toDataURL("image/jpeg", quality);
+              if (dataUrl.length > PHOTO_MAX_CHARS) {
+                dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+              }
+              cb(dataUrl);
+            } catch (err) {
+              toast("Não foi possível processar a imagem.", true);
+            }
+          };
+          img.onerror = () => toast("Não foi possível ler a imagem.", true);
+          img.src = reader.result;
+        };
+        reader.onerror = () => toast("Não foi possível ler o arquivo.", true);
+        reader.readAsDataURL(file);
+      }
+
+      function avatarHtml(stu, sizeCls, textCls) {
+        if (!stu) return "";
+        const photo = getPhoto(stu.id);
+        const inner = photo
+          ? `<img src="${photo}" alt="" />`
+          : esc(initials(stu.name));
+        return `<div class="avatar-wrap bg-lime-300/20 text-lime-300 font-bold ${sizeCls} ${
+          textCls || ""
+        }">${inner}</div>`;
+      }
+
+      /* ============ LOCAL STORAGE ============ */
+      function getLocal() {
+        try {
+          return (
+            JSON.parse(localStorage.getItem(KEY)) || {
+              students: [],
+              workouts: [],
+              logs: [],
+            }
+          );
+        } catch {
+          return { students: [], workouts: [], logs: [] };
+        }
+      }
+      function setLocal(data) {
+        localStorage.setItem(KEY, JSON.stringify(data));
+      }
+      function reloadLocal() {
+        const db = getLocal();
+        state.students = db.students || [];
+        state.workouts = db.workouts || [];
+        state.logs = db.logs || [];
+        state.photos = { ...state.photos, ...getLocalPhotos() };
+      }
+
+      /* ============ SESSION ============ */
+      function saveSession() {
+        if (state.user) {
+          localStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify({ user: state.user, mode: state.mode }),
+          );
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+        }
+      }
+      function loadSession() {
+        try {
+          const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+          if (s && s.user) {
+            state.user = s.user;
+            state.mode = s.mode || "local";
+            return true;
+          }
+        } catch {}
+        return false;
+      }
+
+      /* ============ SUPABASE HELPERS ============ */
+      function mapWorkout(r) {
+        let exs = r.exercises;
+        if (typeof exs === "string") {
+          try {
+            exs = JSON.parse(exs);
+          } catch {
+            exs = [];
+          }
+        }
+        return {
+          id: r.id,
+          studentId: r.student_id,
+          day: r.day,
+          trainer: r.trainer,
+          name: r.name,
+          exercises: Array.isArray(exs)
+            ? exs.map((e) => ({
+                id: e.id || uid(),
+                name: e.name || "",
+                group: e.group || "",
+                sets: Number(e.sets) || DEFAULT_SETS,
+                reps: Number(e.reps) || DEFAULT_REPS,
+                photo: e.photo || "",
+                done: 0,
+              }))
+            : [],
+        };
+      }
+
+      function mapLog(r) {
+        return {
+          id: r.id,
+          workoutId: r.workout_id,
+          studentId: r.student_id,
+          exerciseId: r.exercise_id,
+          exerciseName: r.exercise_name,
+          setNumber: r.set_number,
+          status: r.status || "done",
+          at: r.created_at || new Date().toISOString(),
+        };
+      }
+
+      async function fetchAll() {
+        if (!sb || state.mode !== "supabase") return;
+
+        let sRes = await sb
+          .from("students")
+          .select("id,name,email,role,created_at,photo")
+          .order("created_at", { ascending: false });
+        if (sRes.error) {
+          sRes = await sb
+            .from("students")
+            .select("id,name,email,role,created_at")
+            .order("created_at", { ascending: false });
+        }
+
+        const [wRes, lRes] = await Promise.all([
+          sb
+            .from("workouts")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          sb
+            .from("logs")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(LOGS_LIMIT),
+        ]);
+        if (sRes.error) console.warn("fetch students:", sRes.error);
+        if (wRes.error) console.warn("fetch workouts:", wRes.error);
+        if (lRes.error) console.warn("fetch logs:", lRes.error);
+
+        state.students = (sRes.data || []).map((r) => ({
+          id: r.id,
+          name: r.name,
+          email: r.email,
+          role: r.role || "aluno",
+          created_at: r.created_at,
+          photo: r.photo || "",
+        }));
+        state.workouts = (wRes.data || []).map(mapWorkout);
+        state.logs = (lRes.data || []).map(mapLog);
+
+        const localPhotos = getLocalPhotos();
+        for (const stu of state.students) {
+          if (stu.photo && !localPhotos[stu.id]) {
+            state.photos[stu.id] = stu.photo;
+          }
+        }
+      }
+
+      async function refreshAndRender() {
+        try {
+          await fetchAll();
+          recomputeDone();
+          renderAll();
+        } catch (e) {
+          console.warn("Refresh failed:", e);
+        }
+      }
+
+      function recomputeDone() {
+        const counts = new Map();
+        for (const l of state.logs) {
+          if (!isDoneLog(l)) continue;
+          const key = l.workoutId + "::" + l.exerciseId;
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        for (const w of state.workouts) {
+          for (const ex of w.exercises) {
+            ex.done = counts.get(w.id + "::" + ex.id) || 0;
+          }
+        }
+      }
+
+      let realtimeChannel = null;
+      function subscribeRealtime() {
+        if (!sb || state.mode !== "supabase" || realtimeChannel) return;
+        try {
+          realtimeChannel = sb
+            .channel("pulsefit-realtime")
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "logs" },
+              () => refreshAndRender(),
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "workouts" },
+              () => refreshAndRender(),
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "students" },
+              () => refreshAndRender(),
+            )
+            .subscribe();
+        } catch (e) {
+          console.warn("Realtime subscribe failed:", e);
+        }
+      }
+
+      /* ============ CONNECTION STATUS ============ */
+      function setConn(ok, label) {
+        const dots = [
+          document.getElementById("connDot"),
+          document.getElementById("loginConnDot"),
+        ];
+        dots.forEach((d) => {
+          if (!d) return;
+          d.style.background = ok ? "#a3e635" : "#f59e0b";
+          d.style.animation = ok ? "pulse 1.8s infinite" : "none";
+        });
+        const labels = [
+          document.getElementById("connLabel"),
+          document.getElementById("loginConnLabel"),
+        ];
+        labels.forEach((l) => {
+          if (l) l.textContent = label;
+        });
+      }
+
+      async function checkConnection() {
+        if (!sb) return false;
+        try {
+          const res = await fetch(SUPABASE_URL + "/auth/v1/health", {
+            headers: { apikey: SUPABASE_KEY },
+          });
+          return res.ok || res.status < 500;
+        } catch {
+          return false;
+        }
+      }
+
+      /* ============ AUTH ============ */
+      async function doLogin(email, pass) {
+        email = email.trim().toLowerCase();
+
+        if (sb) {
+          try {
+            const { data, error } = await sb.rpc("app_login", {
+              p_email: email,
+              p_password: pass,
+            });
+            if (error) {
+              const m = (error.message || "").toLowerCase();
+              const noFn =
+                error.code === "PGRST202" ||
+                m.includes("could not find") ||
+                m.includes("does not exist");
+              const noNet =
+                m.includes("failed to fetch") ||
+                m.includes("fetch failed") ||
+                m.includes("network");
+              if (noFn || noNet) {
+                console.warn(
+                  "Supabase login unavailable, falling back to local mode.",
+                );
+                document
+                  .getElementById("supabaseWarning")
+                  .classList.remove("hidden");
+              } else {
+                throw new Error("E-mail ou senha inválidos.");
+              }
+            } else {
+              const user = Array.isArray(data) ? data[0] : data;
+              if (user && user.id) {
+                state.user = {
+                  id: user.id,
+                  name: user.name,
+                  email: user.email,
+                  role: user.role || "aluno",
+                };
+                state.mode = "supabase";
+                saveSession();
+                await fetchAll();
+                recomputeDone();
+                enterApp();
+                return;
+              }
+              throw new Error("E-mail ou senha inválidos.");
+            }
+          } catch (e) {
+            if (e.message === "E-mail ou senha inválidos.") throw e;
+            console.warn("Supabase login error, falling back:", e);
+            document
+              .getElementById("supabaseWarning")
+              .classList.remove("hidden");
+          }
+        }
+
+        const db = getLocal();
+        if (email === LOCAL_ADMIN_EMAIL && pass === LOCAL_ADMIN_PASS) {
+          state.user = { id: "admin", name: "Personal", email, role: "admin" };
+          state.mode = "local";
+          saveSession();
+          reloadLocal();
+          recomputeDone();
+          enterApp();
+          return;
+        }
+        const stu = (db.students || []).find(
+          (s) => (s.email || "").toLowerCase() === email && s.password === pass,
+        );
+        if (stu) {
+          state.user = {
+            id: stu.id,
+            name: stu.name,
+            email: stu.email,
+            role: "aluno",
+          };
+          state.mode = "local";
+          saveSession();
+          reloadLocal();
+          recomputeDone();
+          enterApp();
+          return;
+        }
+        throw new Error("E-mail ou senha inválidos.");
+      }
+
+      function logout() {
+        if (realtimeChannel && sb) {
+          try {
+            sb.removeChannel(realtimeChannel);
+          } catch {}
+          realtimeChannel = null;
+        }
+        stopPolling();
+        state.user = null;
+        state.students = [];
+        state.workouts = [];
+        state.logs = [];
+        state.dayFilter = null;
+        saveSession();
+        document.getElementById("app").classList.add("hidden");
+        document.getElementById("loginScreen").classList.remove("hidden");
+        const f = document.getElementById("loginForm");
+        if (f) f.reset();
+      }
+
+      /* ============ NAV / PAGES ============ */
+      function renderNav() {
+        const role = state.user?.role === "admin" ? "admin" : "aluno";
+        const items = MENUS[role];
+        const current = state.page || items[0].id;
+
+        document.getElementById("mainNav").innerHTML = items
+          .map(
+            (m) => `
+          <button class="navbtn ${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
+            <span class="text-lg">${m.icon}</span><span>${m.label}</span>
+          </button>`,
+          )
+          .join("");
+
+        document.getElementById("mobileNav").innerHTML = items
+          .map(
+            (m) => `
+          <button class="${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
+            <span class="text-lg">${m.icon}</span><span>${m.short}</span>
+          </button>`,
+          )
+          .join("");
+      }
+
+      function showPage(id) {
+        state.page = id;
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        const el = document.getElementById(id);
+        if (el) el.classList.add("active");
+        const title = document.getElementById("pageTitle");
+        if (title) title.textContent = TITLES[id] || "";
+        renderNav();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* ============ RENDERS ============ */
+      function renderAll() {
+        renderStats();
+        renderRecentStudents();
+        renderStudents();
+        renderWorkouts();
+        renderLive();
+        renderStudentArea();
+        renderStudentHistory();
+        updateOwnAvatar();
+      }
+
+      function renderStats() {
+        const students = state.students.filter((s) => s.role !== "admin");
+        const elStudents = document.getElementById("statStudents");
+        if (!elStudents) return;
+        elStudents.textContent = students.length;
+        document.getElementById("statWorkouts").textContent =
+          state.workouts.length;
+        document.getElementById("statDone").textContent =
+          state.logs.filter(isDoneLog).length;
+
+        const cutoff = Date.now() - 15 * 60 * 1000;
+        const live = new Set(
+          state.logs
+            .filter((l) => new Date(l.at).getTime() > cutoff)
+            .map((l) => l.studentId),
+        );
+        document.getElementById("statLive").textContent = live.size;
+      }
+
+      function renderRecentStudents() {
+        const el = document.getElementById("recentStudents");
+        if (!el) return;
+        const list = state.students
+          .filter((s) => s.role !== "admin")
+          .slice(0, 5);
+        if (!list.length) {
+          el.innerHTML =
+            '<p class="muted text-sm py-5 text-center">Nenhum aluno cadastrado ainda.</p>';
+          return;
+        }
+        el.innerHTML = list
+          .map(
+            (s) => `
+          <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5">
+            ${avatarHtml(s, "w-9 h-9", "text-xs")}
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold truncate">${esc(s.name)}</div>
+              <div class="text-[11px] muted truncate">${esc(s.email)}</div>
+            </div>
+            <button class="text-xs text-lime-300 shrink-0" onclick="openStudentModal('${s.id}')">Editar</button>
+          </div>`,
+          )
+          .join("");
+      }
+
+      function revealPass(id) {
+        const s = state.students.find((x) => x.id === id);
+        if (!s || !s.password) {
+          toast("Senha não disponível.", true);
+          return;
+        }
+        toast("Senha de " + s.name + ": " + s.password, false, 8000);
+      }
+
+      function renderStudents() {
+        const el = document.getElementById("studentList");
+        if (!el) return;
+        const searchEl = document.getElementById("studentSearch");
+        const q = (searchEl?.value || "").toLowerCase();
+        const list = state.students
+          .filter((s) => s.role !== "admin")
+          .filter(
+            (s) =>
+              !q ||
+              (s.name || "").toLowerCase().includes(q) ||
+              (s.email || "").toLowerCase().includes(q),
+          );
+        if (!list.length) {
+          el.innerHTML =
+            '<p class="muted text-center py-8">Nenhum aluno encontrado.</p>';
+          return;
+        }
+        el.innerHTML = list
+          .map((s) => {
+            const count = state.workouts.filter(
+              (w) => w.studentId === s.id,
+            ).length;
+            return `
+          <div class="table-row flex flex-wrap items-center gap-3 py-3">
+            ${avatarHtml(s, "w-10 h-10", "text-sm")}
+            <div class="min-w-0 flex-1" style="min-width:110px">
+              <div class="text-sm font-bold truncate">${esc(s.name)}</div>
+              <div class="text-xs muted truncate">${esc(s.email)}</div>
+            </div>
+            <span class="tag shrink-0">${count} ficha(s)</span>
+            <div class="flex gap-2 flex-wrap student-row-actions">
+              <button class="btn btn-primary text-xs" onclick="openWeek('${s.id}')">📅 Semana</button>
+              ${state.mode === "local" && s.password ? `<button class="btn btn-ghost text-xs" onclick="revealPass('${s.id}')" title="Mostrar senha">👁 senha</button>` : ""}
+              <button class="btn btn-ghost text-xs" onclick="openStudentModal('${s.id}')">Editar</button>
+              <button class="btn btn-ghost text-xs text-rose-300" onclick="deleteStudent('${s.id}')">Excluir</button>
+            </div>
+          </div>`;
+          })
+          .join("");
+      }
+
+      /* =========================================================
+         VISÃO SEMANAL DO ALUNO (admin)
+         ========================================================= */
+      function openWeek(studentId) {
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) {
+          toast("Aluno não encontrado.", true);
+          return;
+        }
+        const myWorkouts = state.workouts.filter(
+          (w) => w.studentId === studentId,
+        );
+        const titleEl = document.getElementById("weekTitle");
+        const subEl = document.getElementById("weekSub");
+        const contentEl = document.getElementById("weekContent");
+        if (!titleEl || !contentEl) return;
+
+        titleEl.textContent = "Semana de " + (stu.name || "aluno");
+        subEl.textContent = myWorkouts.length
+          ? myWorkouts.length + " ficha(s) distribuídas na semana"
+          : "Nenhuma ficha cadastrada";
+
+        if (!myWorkouts.length) {
+          contentEl.innerHTML =
+            '<p class="muted text-center py-10">Nenhuma ficha cadastrada para este aluno.</p>';
+          openModal("weekModal");
+          return;
+        }
+
+        const today = todayId();
+        const totalSets = myWorkouts.reduce(
+          (a, w) =>
+            a + w.exercises.reduce((b, e) => b + Number(e.sets || 0), 0),
+          0,
+        );
+        const doneSets = myWorkouts.reduce(
+          (a, w) => a + w.exercises.reduce((b, e) => b + doneOf(e), 0),
+          0,
+        );
+        const pctAll = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+
+        const summary = `
+          <div class="glass rounded-2xl p-4 mb-4">
+            <div class="flex justify-between items-center text-xs muted mb-2 gap-2 flex-wrap">
+              <span>Progresso geral da semana</span>
+              <span>${doneSets}/${totalSets} séries · ${pctAll}%</span>
+            </div>
+            <div class="progress"><span style="width:${pctAll}%"></span></div>
+          </div>`;
+
+        const daysHtml = DAYS.map((d) => {
+          const dayWorkouts = myWorkouts.filter((w) => w.day === d.id);
+          const isToday = d.id === today;
+          const base = isToday
+            ? "bg-lime-300/10 border border-lime-300/30"
+            : "bg-white/5 border border-white/10";
+
+          if (!dayWorkouts.length) {
+            return `
+              <div class="rounded-xl p-3 mb-2 ${base}">
+                <div class="flex items-center justify-between">
+                  <div class="text-sm font-bold ${isToday ? "text-lime-300" : ""}">${d.label}${isToday ? " · hoje" : ""}</div>
+                  <span class="text-[11px] muted">Descanso</span>
+                </div>
+              </div>`;
+          }
+
+          const cards = dayWorkouts
+            .map((w) => {
+              const tSets = w.exercises.reduce(
+                (a, e) => a + Number(e.sets || 0),
+                0,
+              );
+              const dSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
+              const pct = tSets ? Math.round((dSets / tSets) * 100) : 0;
+              const exs = w.exercises
+                .map((ex) => {
+                  const done = doneOf(ex);
+                  const sets = Number(ex.sets || 0);
+                  const full = done >= sets;
+                  const thumb = ex.photo
+                    ? `<img class="ex-thumb" src="${ex.photo}" style="width:30px;height:30px" />`
+                    : `<div class="ex-thumb-empty" style="width:30px;height:30px;font-size:12px">🏋️</div>`;
+                  return `
+                <div class="flex items-center gap-2 text-xs py-1">
+                  ${thumb}
+                  <div class="min-w-0 flex-1 truncate">${esc(ex.name)}</div>
+                  <div class="muted shrink-0">${sets}×${ex.reps}</div>
+                  <div class="shrink-0 ${full ? "text-lime-300 font-bold" : "muted"}">${done}/${sets}</div>
+                </div>`;
+                })
+                .join("");
+              return `
+              <div class="rounded-lg bg-black/25 p-3 mt-2">
+                <div class="flex justify-between items-start gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm truncate">${esc(w.name)}</div>
+                    <div class="text-[11px] muted truncate">${esc(w.trainer || "Personal")}</div>
+                  </div>
+                  <span class="tag shrink-0">${w.exercises.length} ex.</span>
+                </div>
+                <div class="progress mt-2" style="height:5px"><span style="width:${pct}%"></span></div>
+                <div class="flex justify-between text-[10px] muted mt-1"><span>${dSets}/${tSets} séries</span><span>${pct}%</span></div>
+                <div class="mt-2 divide-y divide-white/5">${exs}</div>
+              </div>`;
+            })
+            .join("");
+
+          return `
+            <div class="rounded-xl p-3 mb-2 ${base}">
+              <div class="flex items-center justify-between">
+                <div class="text-sm font-bold ${isToday ? "text-lime-300" : ""}">${d.label}${isToday ? " · hoje" : ""}</div>
+                <span class="tag">${dayWorkouts.length} ficha(s)</span>
+              </div>
+              ${cards}
+            </div>`;
+        }).join("");
+
+        contentEl.innerHTML = summary + daysHtml;
+        openModal("weekModal");
+      }
+
+      function renderWorkouts() {
+        const el = document.getElementById("workoutList");
+        if (!el) return;
+        if (!state.workouts.length) {
+          el.innerHTML = '<p class="muted">Nenhuma ficha criada.</p>';
+          return;
+        }
+        el.innerHTML = state.workouts
+          .map((w) => {
+            const stu = state.students.find((s) => s.id === w.studentId);
+            const totalSets = w.exercises.reduce(
+              (a, e) => a + Number(e.sets || 0),
+              0,
+            );
+            const doneSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
+            const pct = totalSets
+              ? Math.round((doneSets / totalSets) * 100)
+              : 0;
+            return `
+          <div class="glass rounded-2xl p-4">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="text-xs muted">${esc(dayLabel(w.day))}</div>
+                <div class="font-bold truncate">${esc(w.name)}</div>
+                <div class="text-xs muted truncate">${esc(stu?.name || "Aluno removido")} · ${esc(w.trainer || "Personal")}</div>
+              </div>
+              <span class="tag shrink-0">${w.exercises.length} ex.</span>
+            </div>
+            <div class="progress mt-3"><span style="width:${pct}%"></span></div>
+            <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
+            <div class="flex gap-2 mt-3 flex-wrap">
+              <button class="btn btn-ghost text-xs" onclick="openDetail('${w.id}')">Ver ficha</button>
+              <button class="btn btn-ghost text-xs" onclick="openWorkoutModal('${w.id}')">Editar</button>
+              <button class="btn btn-ghost text-xs text-rose-300" onclick="deleteWorkout('${w.id}')">Excluir</button>
+            </div>
+          </div>`;
+          })
+          .join("");
+      }
+
+      function renderLive() {
+        const sel = document.getElementById("liveFilter");
+        const el = document.getElementById("liveList");
+        if (!sel || !el) return;
+
+        const current = sel.value || "all";
+        const students = state.students.filter((s) => s.role !== "admin");
+        sel.innerHTML =
+          '<option value="all">Todos os alunos</option>' +
+          students
+            .map((s) => `<option value="${s.id}">${esc(s.name)}</option>`)
+            .join("");
+        sel.value = students.some((s) => s.id === current) ? current : "all";
+        const filter = sel.value;
+
+        const logs = state.logs
+          .filter((l) => filter === "all" || l.studentId === filter)
+          .slice(0, 50);
+
+        if (!logs.length) {
+          el.innerHTML =
+            '<p class="muted text-center py-8">Ainda não há atividades.</p>';
+          return;
+        }
+
+        el.innerHTML = logs
+          .map((l) => {
+            const stu = state.students.find((s) => s.id === l.studentId);
+            const w = state.workouts.find((x) => x.id === l.workoutId);
+            const when = new Date(l.at);
+            return `
+          <div class="glass rounded-xl p-4 flex items-center gap-3">
+            ${
+              stu
+                ? avatarHtml(stu, "w-9 h-9", "text-xs")
+                : '<div class="avatar-wrap w-9 h-9 bg-lime-300/20 text-lime-300 text-xs font-bold">?</div>'
+            }
+            <div class="min-w-0 flex-1">
+              <div class="text-sm"><b>${esc(stu?.name || "Aluno")}</b> fez <b>${esc(l.exerciseName)}</b> · série ${l.setNumber}</div>
+              <div class="text-[11px] muted">${esc(w?.name || "Treino")} · ${when.toLocaleString("pt-BR")}</div>
+            </div>
+            ${l.status === "failed" ? '<span class="tag shrink-0" style="background:#fecdd320;color:#fecdd3">Falhou</span>' : ""}
+          </div>`;
+          })
+          .join("");
+      }
+
+      /* =========================================================
+         Filtro por dia na área do aluno
+         ========================================================= */
+      function filterDay(id) {
+        if (!state.user || state.user.role === "admin") return;
+        state.dayFilter = state.dayFilter === id ? null : id;
+        renderStudentArea();
+      }
+
+      function renderStudentArea() {
+        if (!state.user || state.user.role === "admin") return;
+        const myWorkouts = state.workouts.filter(
+          (w) => w.studentId === state.user.id,
+        );
+        const totalSets = myWorkouts.reduce(
+          (a, w) =>
+            a + w.exercises.reduce((b, e) => b + Number(e.sets || 0), 0),
+          0,
+        );
+        const doneSets = myWorkouts.reduce(
+          (a, w) => a + w.exercises.reduce((b, e) => b + doneOf(e), 0),
+          0,
+        );
+        const totalEx = myWorkouts.reduce((a, w) => a + w.exercises.length, 0);
+
+        const selfAvatar = document.getElementById("studentSelfAvatar");
+        if (selfAvatar) {
+          const photo = getPhoto(state.user.id);
+          if (photo) {
+            selfAvatar.innerHTML = `<img src="${photo}" alt="" />`;
+          } else {
+            selfAvatar.textContent = initials(state.user.name);
+          }
+        }
+
+        const greeting = document.getElementById("greeting");
+        if (greeting)
+          greeting.textContent =
+            "Olá, " + String(state.user.name || "").split(" ")[0] + "! 👋";
+
+        const sub = document.getElementById("greetingSub");
+        if (sub) {
+          if (!myWorkouts.length)
+            sub.textContent = "Ainda não há fichas. Fale com seu personal.";
+          else if (state.dayFilter)
+            sub.textContent =
+              "Mostrando " +
+              dayLabel(state.dayFilter) +
+              ". Toque no dia novamente para ver a semana toda.";
+          else
+            sub.textContent =
+              "Você tem " +
+              myWorkouts.length +
+              " ficha(s) esta semana. Bora treinar!";
+        }
+        document.getElementById("stuStatWorkouts").textContent =
+          myWorkouts.length;
+        document.getElementById("stuStatSets").textContent =
+          doneSets + "/" + totalSets;
+        document.getElementById("stuStatEx").textContent = totalEx;
+
+        const today = todayId();
+        const dayStrip = document.getElementById("dayStrip");
+        if (dayStrip) {
+          dayStrip.innerHTML = DAYS.map((d) => {
+            const count = myWorkouts.filter((w) => w.day === d.id).length;
+            const isToday = d.id === today;
+            const isActive = state.dayFilter === d.id;
+            const classes = isActive
+              ? "bg-lime-300 border border-lime-300"
+              : isToday
+                ? "bg-lime-300/15 border border-lime-300/30"
+                : "bg-white/5 border border-white/10";
+            return `
+              <button type="button" class="day-pill rounded-xl p-1.5 md:p-2 text-center ${classes}" onclick="filterDay('${d.id}')" title="${d.label}">
+                <div class="text-[10px] ${isActive ? "text-green-900 font-bold" : "muted"}">${d.short}</div>
+                <div class="text-sm font-bold ${isActive ? "text-green-950" : isToday ? "text-lime-300" : ""}">${count || "–"}</div>
+              </button>`;
+          }).join("");
+        }
+
+        const el = document.getElementById("studentWorkoutList");
+        if (!el) return;
+
+        const visible = state.dayFilter
+          ? myWorkouts.filter((w) => w.day === state.dayFilter)
+          : myWorkouts;
+
+        if (!visible.length) {
+          el.innerHTML = state.dayFilter
+            ? '<p class="muted">Nenhuma ficha para ' +
+              esc(dayLabel(state.dayFilter)) +
+              ".</p>"
+            : '<p class="muted">Nenhuma ficha disponível.</p>';
+          return;
+        }
+
+        const sorted = [...visible].sort(
+          (a, b) => (a.day === today ? -1 : 0) - (b.day === today ? -1 : 0),
+        );
+        el.innerHTML = sorted.map((w) => renderStudentWorkoutCard(w)).join("");
+      }
+
+      function renderStudentWorkoutCard(w) {
+        const totalSets = w.exercises.reduce(
+          (a, e) => a + Number(e.sets || 0),
+          0,
+        );
+        const doneSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
+        const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+        return `
+        <div class="glass rounded-2xl p-4">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <div class="text-xs muted">${esc(dayLabel(w.day))}</div>
+              <div class="font-bold truncate">${esc(w.name)}</div>
+            </div>
+            <span class="tag shrink-0">${w.exercises.length} ex.</span>
+          </div>
+          <div class="progress mt-3"><span style="width:${pct}%"></span></div>
+          <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
+          <div class="mt-3 space-y-2">
+            ${w.exercises.map((ex) => renderStudentExercise(w, ex)).join("")}
+          </div>
+        </div>`;
+      }
+
+      /* 🆕 renderStudentExercise — agora com botão de câmera para o aluno
+         alterar a foto do exercício diretamente no card. */
+      function renderStudentExercise(w, ex) {
+        const done = doneOf(ex);
+        const sets = Number(ex.sets || 0);
+        const canReg = done < sets;
+        const canUndoNow = done > 0;
+
+        const photoInner = ex.photo
+          ? `<button class="thumb-btn" onclick="openPhotoByKey('${w.id}','${ex.id}')" style="width:100%;height:100%"><img class="ex-thumb" src="${ex.photo}" style="width:52px;height:52px" /></button>`
+          : '<div class="ex-thumb-empty" style="width:52px;height:52px">🏋️</div>';
+
+        const photoHtml = `
+          <div class="ex-photo-wrap">
+            ${photoInner}
+            <label class="ex-photo-picker" title="Alterar foto do exercício">
+              <span class="camera-badge">📷</span>
+              <input type="file" accept="image/*" style="display:none" onchange="pickStudentExercisePhoto('${w.id}','${ex.id}', this)" />
+            </label>
+          </div>`;
+
+        return `
+        <div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 sm:gap-3">
+          ${photoHtml}
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
+            <div class="text-[11px] muted truncate">${ex.group ? esc(ex.group) + " · " : ""}${sets} × ${ex.reps}</div>
+            <div class="progress mt-1" style="height:5px"><span style="width:${sets ? (done / sets) * 100 : 0}%"></span></div>
+            <div class="text-[10px] muted mt-1">${done}/${sets} séries</div>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <button class="btn btn-primary text-xs" ${canReg ? "" : "disabled"} onclick="registerSet('${w.id}','${ex.id}')">＋</button>
+            <button class="btn btn-ghost text-xs" ${canUndoNow ? "" : "disabled"} onclick="undoSet('${w.id}','${ex.id}')">↺</button>
+          </div>
+        </div>`;
+      }
+
+      /* 🆕 O aluno escolhe uma foto para o exercício.
+         - Comprime a imagem
+         - Atualiza state.workouts (em memória)
+         - Persiste no Supabase (coluna exercises) ou no localStorage
+         - Re-renderiza */
+      async function pickStudentExercisePhoto(workoutId, exerciseId, input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        input.value = "";
+
+        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, async (dataUrl) => {
+          const w = state.workouts.find((x) => x.id === workoutId);
+          if (!w) return;
+          const ex = w.exercises.find((e) => e.id === exerciseId);
+          if (!ex) return;
+
+          const oldPhoto = ex.photo || "";
+          ex.photo = dataUrl;
+
+          try {
+            if (state.mode === "supabase" && sb) {
+              const exercises = w.exercises.map((e) => ({
+                id: e.id,
+                name: e.name,
+                group: e.group || "",
+                sets: Number(e.sets) || DEFAULT_SETS,
+                reps: Number(e.reps) || DEFAULT_REPS,
+                photo: e.photo || "",
+              }));
+              const { error } = await sb
+                .from("workouts")
+                .update({ exercises })
+                .eq("id", workoutId);
+              if (error) throw error;
+            } else {
+              const db = getLocal();
+              const lw = db.workouts.find((x) => x.id === workoutId);
+              if (lw) {
+                const lex = lw.exercises.find((e) => e.id === exerciseId);
+                if (lex) lex.photo = dataUrl;
+              }
+              setLocal(db);
+              reloadLocal();
+              recomputeDone();
+            }
+            renderAll();
+            toast("Foto do exercício atualizada! 📸");
+          } catch (e) {
+            ex.photo = oldPhoto;
+            renderAll();
+            toast("Erro ao salvar foto: " + (e.message || e), true);
+          }
+        });
+      }
+
+      function renderStudentHistory() {
+        if (!state.user || state.user.role === "admin") return;
+        const el = document.getElementById("studentHistory");
+        if (!el) return;
+        const logs = state.logs.filter((l) => l.studentId === state.user.id);
+        if (!logs.length) {
+          el.innerHTML =
+            '<p class="muted text-center py-8">Nenhum registro ainda.</p>';
+          return;
+        }
+        el.innerHTML = logs
+          .map((l) => {
+            const w = state.workouts.find((x) => x.id === l.workoutId);
+            return `<div class="glass rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
+            <div class="text-xs muted w-full sm:w-32 shrink-0">${new Date(l.at).toLocaleString("pt-BR")}</div>
+            <div class="min-w-0 flex-1 text-sm"><b>${esc(l.exerciseName)}</b> · série ${l.setNumber}${w ? " · " + esc(w.name) : ""}</div>
+          </div>`;
+          })
+          .join("");
+      }
+
+      /* ============ AVATAR DO USUÁRIO LOGADO ============ */
+      function updateOwnAvatar() {
+        if (!state.user) return;
+        const photo =
+          state.user.role === "admin" ? "" : getPhoto(state.user.id);
+        const els = [
+          document.getElementById("avatar"),
+          document.getElementById("topAvatar"),
+        ];
+        els.forEach((el) => {
+          if (!el) return;
+          if (photo) {
+            el.innerHTML = `<img src="${photo}" alt="" />`;
+          } else {
+            el.textContent = initials(state.user.name);
+          }
+        });
+      }
+
+      /* ============ FOTO: MODAL DO ALUNO ============ */
+      function renderModalPhotoPreview() {
+        const el = document.getElementById("studentPhotoPreview");
+        if (!el) return;
+        const photo = state.draftStudentPhoto || "";
+        const name = document.getElementById("studentName")?.value || "";
+        if (photo) {
+          el.innerHTML = `<img src="${photo}" alt="" />`;
+        } else {
+          el.textContent = initials(name || "?");
+        }
+      }
+
+      function pickModalPhoto(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        compressImage(file, AVATAR_MAX_SIDE, AVATAR_QUALITY, (dataUrl) => {
+          state.draftStudentPhoto = dataUrl;
+          renderModalPhotoPreview();
+        });
+        input.value = "";
+      }
+
+      function removeModalPhoto() {
+        state.draftStudentPhoto = "";
+        renderModalPhotoPreview();
+      }
+
+      /* ============ FOTO: PRÓPRIA DO ALUNO ============ */
+      function pickSelfPhoto(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        compressImage(file, AVATAR_MAX_SIDE, AVATAR_QUALITY, (dataUrl) => {
+          if (state.user && state.user.role !== "admin") {
+            saveProfilePhoto(state.user.id, dataUrl);
+          }
+        });
+        input.value = "";
+      }
+
+      async function saveProfilePhoto(studentId, dataUrl) {
+        state.photos[studentId] = dataUrl;
+        const lp = getLocalPhotos();
+        lp[studentId] = dataUrl;
+        setLocalPhotos(lp);
+
+        const s = state.students.find((x) => x.id === studentId);
+        if (s) s.photo = dataUrl;
+
+        if (state.mode === "supabase" && sb) {
+          try {
+            await sb
+              .from("students")
+              .update({ photo: dataUrl })
+              .eq("id", studentId);
+          } catch (e) {
+            console.warn("Falha ao salvar foto no Supabase:", e);
+          }
+        }
+
+        updateOwnAvatar();
+        renderAll();
+        toast("Foto de perfil atualizada! 📸");
+      }
+
+      /* ============ STUDENT MODAL ============ */
+      function openStudentModal(editId) {
+        const title = document.getElementById("studentModalTitle");
+        const sub = document.getElementById("studentModalSub");
+        const passLabel = document.getElementById("studentPassLabel");
+        const passHint = document.getElementById("studentPassHint");
+        const passInput = document.getElementById("studentPass");
+        const idField = document.getElementById("studentEditId");
+        const nameEl = document.getElementById("studentName");
+        const emailEl = document.getElementById("studentEmail");
+        const toggleBtn = document.querySelector("#studentModal .pass-toggle");
+
+        if (toggleBtn) {
+          passInput.type = "password";
+          toggleBtn.textContent = "👁";
+          toggleBtn.title = "Mostrar senha";
+        }
+
+        if (editId) {
+          const s = state.students.find((x) => x.id === editId);
+          if (!s) return;
+          title.textContent = "Editar aluno";
+          sub.textContent = "Atualize os dados do aluno.";
+          idField.value = s.id;
+          nameEl.value = s.name || "";
+          emailEl.value = s.email || "";
+          passInput.required = false;
+          state.draftStudentPhoto = getPhoto(s.id);
+
+          if (state.mode === "local") {
+            passInput.value = s.password || "";
+            passInput.placeholder = "";
+            passLabel.textContent = "Senha";
+            passHint.textContent =
+              "Clique no olho para mostrar/ocultar a senha.";
+          } else {
+            passInput.value = "";
+            passInput.placeholder = "Deixe em branco para manter";
+            passLabel.textContent = "Nova senha (opcional)";
+            passHint.textContent =
+              "Por segurança, a senha não é exibida. Preencha apenas se quiser trocar.";
+          }
+        } else {
+          title.textContent = "Cadastrar aluno";
+          sub.textContent = "Preencha os dados.";
+          idField.value = "";
+          nameEl.value = "";
+          emailEl.value = "";
+          passInput.value = "";
+          passInput.required = true;
+          passInput.placeholder = "Mínimo 4 caracteres";
+          passLabel.textContent = "Senha *";
+          passHint.textContent = "Clique no olho para mostrar/ocultar a senha.";
+          state.draftStudentPhoto = "";
+        }
+        renderModalPhotoPreview();
+        openModal("studentModal");
+      }
+
+      async function saveStudent(e) {
+        e.preventDefault();
+        const btn = document.getElementById("studentSaveBtn");
+        const id = document.getElementById("studentEditId").value;
+        const name = document.getElementById("studentName").value.trim();
+        const email = document
+          .getElementById("studentEmail")
+          .value.trim()
+          .toLowerCase();
+        const pass = document.getElementById("studentPass").value;
+        const photo = state.draftStudentPhoto || "";
+
+        if (!name || !email) {
+          toast("Preencha nome e e-mail.", true);
+          return;
+        }
+        if (!id && pass.length < 4) {
+          toast("Senha deve ter no mínimo 4 caracteres.", true);
+          return;
+        }
+        if (id && pass && pass.length < 4) {
+          toast("Senha deve ter no mínimo 4 caracteres.", true);
+          return;
+        }
+        if (email === RESERVED_EMAIL) {
+          toast("Este e-mail é reservado.", true);
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Salvando…";
+        let finalId = id;
+        try {
+          if (state.mode === "supabase" && sb) {
+            if (id) {
+              const { error } = await sb
+                .from("students")
+                .update({ name, email })
+                .eq("id", id);
+              if (error) throw error;
+              if (pass) {
+                const { error: e2 } = await sb.rpc("app_set_student_password", {
+                  p_student_id: id,
+                  p_password: pass,
+                });
+                if (e2) throw e2;
+              }
+            } else {
+              const { error } = await sb.rpc("app_create_student", {
+                p_name: name,
+                p_email: email,
+                p_password: pass,
+              });
+              if (error) throw error;
+            }
+            await refreshAndRender();
+            if (!finalId) {
+              const newStu = state.students.find(
+                (s) => (s.email || "").toLowerCase() === email,
+              );
+              if (newStu) finalId = newStu.id;
+            }
+          } else {
+            const db = getLocal();
+            if (id) {
+              const s = db.students.find((x) => x.id === id);
+              if (s) {
+                s.name = name;
+                s.email = email;
+                if (pass) s.password = pass;
+              }
+              finalId = id;
+            } else {
+              if (
+                db.students.some((s) => (s.email || "").toLowerCase() === email)
+              ) {
+                throw new Error("E-mail já cadastrado.");
+              }
+              finalId = uid();
+              db.students.push({
+                id: finalId,
+                name,
+                email,
+                password: pass,
+                role: "aluno",
+                created_at: new Date().toISOString(),
+              });
+            }
+            setLocal(db);
+            reloadLocal();
+            recomputeDone();
+          }
+
+          if (finalId) {
+            if (photo) {
+              state.photos[finalId] = photo;
+              const lp = getLocalPhotos();
+              lp[finalId] = photo;
+              setLocalPhotos(lp);
+              const stu = state.students.find((x) => x.id === finalId);
+              if (stu) stu.photo = photo;
+              if (state.mode === "supabase" && sb) {
+                try {
+                  await sb.from("students").update({ photo }).eq("id", finalId);
+                } catch {}
+              }
+            } else if (id) {
+              delete state.photos[finalId];
+              const lp = getLocalPhotos();
+              delete lp[finalId];
+              setLocalPhotos(lp);
+              const stu = state.students.find((x) => x.id === finalId);
+              if (stu) stu.photo = "";
+              if (state.mode === "supabase" && sb) {
+                try {
+                  await sb
+                    .from("students")
+                    .update({ photo: "" })
+                    .eq("id", finalId);
+                } catch {}
+              }
+            }
+          }
+
+          renderAll();
+          closeModal("studentModal");
+          toast(id ? "Aluno atualizado!" : "Aluno cadastrado! 🎉");
+        } catch (err) {
+          toast("Erro: " + (err.message || err), true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Salvar aluno";
+        }
+      }
+
+      async function deleteStudent(id) {
+        const s = state.students.find((x) => x.id === id);
+        if (!s) return;
+        if (
+          !confirm(
+            "Excluir " +
+              s.name +
+              "? Todas as fichas e registros serão removidos.",
+          )
+        )
+          return;
+        try {
+          if (state.mode === "supabase" && sb) {
+            const { error } = await sb.from("students").delete().eq("id", id);
+            if (error) throw error;
+            await refreshAndRender();
+          } else {
+            const db = getLocal();
+            db.students = db.students.filter((x) => x.id !== id);
+            db.workouts = db.workouts.filter((w) => w.studentId !== id);
+            db.logs = db.logs.filter((l) => l.studentId !== id);
+            setLocal(db);
+            reloadLocal();
+            recomputeDone();
+            renderAll();
+          }
+          delete state.photos[id];
+          const lp = getLocalPhotos();
+          delete lp[id];
+          setLocalPhotos(lp);
+          toast("Aluno excluído.");
+        } catch (e) {
+          toast("Erro: " + e.message, true);
+        }
+      }
+
+      /* ============ WORKOUT MODAL ============ */
+      function openWorkoutModal(editId) {
+        const studentSel = document.getElementById("workoutStudent");
+        const daySel = document.getElementById("workoutDay");
+        const exSel = document.getElementById("catalogExSelect");
+        const groupSel = document.getElementById("customExGroup");
+
+        const students = state.students.filter((s) => s.role !== "admin");
+        studentSel.innerHTML =
+          '<option value="">Selecione…</option>' +
+          students
+            .map((s) => `<option value="${s.id}">${esc(s.name)}</option>`)
+            .join("");
+        daySel.innerHTML = DAYS.map(
+          (d) => `<option value="${d.id}">${d.label}</option>`,
+        ).join("");
+        exSel.innerHTML = Object.entries(EXERCISES)
+          .map(([g, arr]) =>
+            arr
+              .map(
+                (n) =>
+                  `<option value="${esc(g)}||${esc(n)}">${esc(n)} — ${esc(g)}</option>`,
+              )
+              .join(""),
+          )
+          .join("");
+        groupSel.innerHTML =
+          '<option value="Personalizado">Personalizado</option>' +
+          Object.keys(EXERCISES)
+            .map((g) => `<option value="${esc(g)}">${esc(g)}</option>`)
+            .join("");
+
+        if (editId) {
+          const w = state.workouts.find((x) => x.id === editId);
+          if (!w) return;
+          state.editingWorkoutId = w.id;
+          state.draftExercises = w.exercises.map((e) => ({ ...e }));
+          studentSel.value = w.studentId;
+          daySel.value = w.day;
+          document.getElementById("trainerName").value = w.trainer || "";
+          document.getElementById("workoutName").value = w.name || "";
+        } else {
+          state.editingWorkoutId = null;
+          state.draftExercises = [];
+          studentSel.value = "";
+          daySel.value = todayId();
+          document.getElementById("trainerName").value = state.user?.name || "";
+          document.getElementById("workoutName").value = "";
+        }
+        renderSelectedExercises();
+        openModal("workoutModal");
+      }
+
+      function addCatalogExerciseFromModal() {
+        const sel = document.getElementById("catalogExSelect");
+        const val = sel.value;
+        if (!val) return;
+        const parts = val.split("||");
+        const group = parts[0] || "Personalizado";
+        const name = parts[1] || val;
+        state.draftExercises.push({
+          id: uid(),
+          name,
+          group,
+          sets: DEFAULT_SETS,
+          reps: DEFAULT_REPS,
+          photo: "",
+        });
+        renderSelectedExercises();
+      }
+
+      function addCustomExerciseFromModal() {
+        const nameEl = document.getElementById("customExName");
+        const groupEl = document.getElementById("customExGroup");
+        const name = nameEl.value.trim();
+        if (!name) {
+          toast("Digite o nome do exercício.", true);
+          return;
+        }
+        state.draftExercises.push({
+          id: uid(),
+          name,
+          group: groupEl.value || "Personalizado",
+          sets: DEFAULT_SETS,
+          reps: DEFAULT_REPS,
+          photo: "",
+        });
+        nameEl.value = "";
+        renderSelectedExercises();
+      }
+
+      function renderSelectedExercises() {
+        const el = document.getElementById("selectedExercises");
+        const count = document.getElementById("exCount");
+        if (!el || !count) return;
+        count.textContent = "(" + state.draftExercises.length + ")";
+        if (!state.draftExercises.length) {
+          el.innerHTML =
+            '<p class="muted text-sm text-center py-4">Nenhum exercício adicionado ainda.</p>';
+          return;
+        }
+        el.innerHTML = state.draftExercises
+          .map((ex, i) => {
+            const thumb = ex.photo
+              ? `<img class="ex-thumb" src="${ex.photo}" style="width:48px;height:48px" />`
+              : `<label class="ex-thumb-empty" style="width:48px;height:48px;cursor:pointer" title="Adicionar foto">📷<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(${i}, this)" /></label>`;
+            return `
+          <div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 flex-wrap">
+            <div class="w-12 h-12 shrink-0">${thumb}</div>
+            <div class="min-w-0 flex-1" style="min-width:90px">
+              <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
+              <div class="text-[10px] muted truncate">${esc(ex.group || "")}</div>
+            </div>
+            <div class="flex items-center gap-1 text-xs shrink-0">
+              <input type="number" min="${MIN_SETS}" max="${MAX_SETS}" value="${ex.sets}" class="field !p-1 !w-14 text-center" onchange="updateDraftSets(${i}, this)" />
+              <span class="muted">×</span>
+              <input type="number" min="${MIN_REPS}" max="${MAX_REPS}" value="${ex.reps}" class="field !p-1 !w-14 text-center" onchange="updateDraftReps(${i}, this)" />
+            </div>
+            <button class="text-rose-300 px-2 shrink-0" onclick="removeDraftExercise(${i})" title="Remover">×</button>
+          </div>`;
+          })
+          .join("");
+      }
+
+      function updateDraftSets(i, el) {
+        const n = Math.max(
+          MIN_SETS,
+          Math.min(MAX_SETS, parseInt(el.value) || DEFAULT_SETS),
+        );
+        state.draftExercises[i].sets = n;
+        el.value = n;
+      }
+
+      function updateDraftReps(i, el) {
+        const n = Math.max(
+          MIN_REPS,
+          Math.min(MAX_REPS, parseInt(el.value) || DEFAULT_REPS),
+        );
+        state.draftExercises[i].reps = n;
+        el.value = n;
+      }
+
+      function removeDraftExercise(i) {
+        state.draftExercises.splice(i, 1);
+        renderSelectedExercises();
+      }
+
+      function pickPhoto(index, input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, (dataUrl) => {
+          state.draftExercises[index].photo = dataUrl;
+          renderSelectedExercises();
+        });
+        input.value = "";
+      }
+
+      async function saveWorkout(e) {
+        e.preventDefault();
+        const btn = document.getElementById("workoutSaveBtn");
+        const studentId = document.getElementById("workoutStudent").value;
+        const day = document.getElementById("workoutDay").value;
+        const trainer = document.getElementById("trainerName").value.trim();
+        const name = document.getElementById("workoutName").value.trim();
+
+        if (!studentId || !day || !trainer || !name) {
+          toast("Preencha todos os campos obrigatórios.", true);
+          return;
+        }
+        if (!state.draftExercises.length) {
+          toast("Adicione pelo menos um exercício.", true);
+          return;
+        }
+
+        const exercises = state.draftExercises.map((ex) => ({
+          id: ex.id || uid(),
+          name: ex.name,
+          group: ex.group || "",
+          sets: Number(ex.sets) || DEFAULT_SETS,
+          reps: Number(ex.reps) || DEFAULT_REPS,
+          photo: ex.photo || "",
+        }));
+
+        const wasEdit = !!state.editingWorkoutId;
+        btn.disabled = true;
+        btn.textContent = "Salvando…";
+        try {
+          if (state.mode === "supabase" && sb) {
+            if (wasEdit) {
+              const { error } = await sb
+                .from("workouts")
+                .update({ day, trainer, name, exercises })
+                .eq("id", state.editingWorkoutId);
+              if (error) throw error;
+            } else {
+              const { error } = await sb.from("workouts").insert({
+                student_id: studentId,
+                day,
+                trainer,
+                name,
+                exercises,
+              });
+              if (error) throw error;
+            }
+            await refreshAndRender();
+          } else {
+            const db = getLocal();
+            if (wasEdit) {
+              const w = db.workouts.find(
+                (x) => x.id === state.editingWorkoutId,
+              );
+              if (w) {
+                w.day = day;
+                w.trainer = trainer;
+                w.name = name;
+                w.exercises = exercises;
+              }
+            } else {
+              db.workouts.push({
+                id: uid(),
+                studentId,
+                day,
+                trainer,
+                name,
+                exercises,
+                created_at: new Date().toISOString(),
+              });
+            }
+            setLocal(db);
+            reloadLocal();
+            recomputeDone();
+            renderAll();
+          }
+          closeModal("workoutModal");
+          toast(wasEdit ? "Ficha atualizada!" : "Ficha criada! 📋");
+          state.editingWorkoutId = null;
+        } catch (err) {
+          toast("Erro: " + (err.message || err), true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Salvar ficha";
+        }
+      }
+
+      async function deleteWorkout(id) {
+        const w = state.workouts.find((x) => x.id === id);
+        if (!w) return;
+        if (!confirm('Excluir a ficha "' + w.name + '"?')) return;
+        try {
+          if (state.mode === "supabase" && sb) {
+            const { error } = await sb.from("workouts").delete().eq("id", id);
+            if (error) throw error;
+            await refreshAndRender();
+          } else {
+            const db = getLocal();
+            db.workouts = db.workouts.filter((x) => x.id !== id);
+            db.logs = db.logs.filter((l) => l.workoutId !== id);
+            setLocal(db);
+            reloadLocal();
+            recomputeDone();
+            renderAll();
+          }
+          toast("Ficha excluída.");
+        } catch (e) {
+          toast("Erro: " + e.message, true);
+        }
+      }
+
+      /* ============ DETAIL / PHOTO ============ */
+      function openDetail(workoutId) {
+        const w = state.workouts.find((x) => x.id === workoutId);
+        if (!w) return;
+        const stu = state.students.find((s) => s.id === w.studentId);
+        document.getElementById("detailTitle").textContent = w.name;
+        document.getElementById("detailSub").textContent =
+          (stu?.name || "Aluno") +
+          " · " +
+          dayLabel(w.day) +
+          " · " +
+          (w.trainer || "Personal");
+
+        const content = document.getElementById("detailContent");
+        if (!w.exercises.length) {
+          content.innerHTML = '<p class="muted">Sem exercícios.</p>';
+          openModal("detailModal");
+          return;
+        }
+        content.innerHTML = w.exercises
+          .map((ex) => {
+            const done = doneOf(ex);
+            const sets = Number(ex.sets || 0);
+            const photoHtml = ex.photo
+              ? `<button class="thumb-btn" onclick="openPhotoByKey('${w.id}','${ex.id}')"><img class="ex-thumb" src="${ex.photo}" style="width:60px;height:60px" /></button>`
+              : '<div class="ex-thumb-empty" style="width:60px;height:60px">🏋️</div>';
+            return `
+          <div class="rounded-xl bg-white/5 p-3 flex items-center gap-3 mb-2">
+            ${photoHtml}
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold truncate">${esc(ex.name)}</div>
+              <div class="text-xs muted">${esc(ex.group || "")} · ${sets} × ${ex.reps} · feito: ${done}/${sets}</div>
+            </div>
+          </div>`;
+          })
+          .join("");
+        openModal("detailModal");
+      }
+
+      /* 🆕 openPhotoByKey — agora mostra botão "Alterar foto" se o aluno
+         for o dono do treino. */
+      function openPhotoByKey(wid, eid) {
+        const w = state.workouts.find((x) => x.id === wid);
+        const ex = w?.exercises.find((e) => e.id === eid);
+        if (!ex || !ex.photo) return;
+
+        document.getElementById("photoModalCaption").textContent = ex.name;
+
+        const isOwner =
+          state.user &&
+          state.user.role !== "admin" &&
+          w.studentId === state.user.id;
+
+        const changeBtn = isOwner
+          ? `<label class="btn btn-ghost w-full mt-3 cursor-pointer" style="display:flex;justify-content:center;align-items:center;gap:6px">
+               📷 Alterar foto do exercício
+               <input type="file" accept="image/*" style="display:none"
+                      onchange="pickStudentExercisePhoto('${wid}','${eid}', this); closeModal('photoModal');" />
+             </label>`
+          : "";
+
+        document.getElementById("photoModalImg").innerHTML =
+          '<img src="' +
+          ex.photo +
+          '" style="max-width:100%;border-radius:14px" />' +
+          changeBtn;
+        openModal("photoModal");
+      }
+
+      /* ============ REGISTER / UNDO SET (aluno) ============ */
+      async function registerSet(workoutId, exerciseId) {
+        const w = state.workouts.find((x) => x.id === workoutId);
+        const ex = w?.exercises.find((e) => e.id === exerciseId);
+        if (!ex || !canRegister(ex)) return;
+
+        const log = {
+          id: uid(),
+          workoutId,
+          studentId: state.user.id,
+          exerciseId,
+          exerciseName: ex.name,
+          setNumber: doneOf(ex) + 1,
+          status: "done",
+          at: new Date().toISOString(),
+        };
+
+        try {
+          if (state.mode === "supabase" && sb) {
+            const { data, error } = await sb
+              .from("logs")
+              .insert({
+                workout_id: workoutId,
+                student_id: state.user.id,
+                exercise_id: exerciseId,
+                exercise_name: ex.name,
+                set_number: log.setNumber,
+                status: "done",
+              })
+              .select()
+              .single();
+            if (error) throw error;
+            log.id = data.id;
+            log.at = data.created_at || log.at;
+          }
+          state.logs.unshift(log);
+          recomputeDone();
+          renderAll();
+          toast("Série registrada! 💪");
+        } catch (e) {
+          toast("Erro ao registrar série: " + (e.message || e), true);
+        }
+      }
+
+      async function undoSet(workoutId, exerciseId) {
+        const idx = state.logs.findIndex(
+          (l) =>
+            l.workoutId === workoutId &&
+            l.exerciseId === exerciseId &&
+            isDoneLog(l),
+        );
+        if (idx < 0) return;
+        const log = state.logs[idx];
+        try {
+          if (state.mode === "supabase" && sb) {
+            const { error } = await sb.from("logs").delete().eq("id", log.id);
+            if (error) throw error;
+          }
+          state.logs.splice(idx, 1);
+          recomputeDone();
+          renderAll();
+          toast("Série desfeita.");
+        } catch (e) {
+          toast("Erro ao desfazer: " + (e.message || e), true);
+        }
+      }
+
+      /* ============ ENTER APP / POLLING / INIT ============ */
+      function enterApp() {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+
+        const isAdmin = state.user.role === "admin";
+        const roleLabel = isAdmin ? "Personal" : "Aluno";
+        const areaLabel = isAdmin ? "Área do personal" : "Área do aluno";
+
+        document.getElementById("userName").textContent =
+          state.user.name || "—";
+        document.getElementById("userRole").textContent = roleLabel;
+        document.getElementById("topUserName").textContent =
+          state.user.name || "—";
+        document.getElementById("topUserRole").textContent = areaLabel;
+
+        const items = MENUS[isAdmin ? "admin" : "aluno"];
+        showPage(items[0].id);
+        renderAll();
+        updateOwnAvatar();
+
+        if (state.mode === "supabase") {
+          subscribeRealtime();
+        }
+        startPolling();
+      }
+
+      let pollTimer = null;
+      function startPolling() {
+        stopPolling();
+        pollTimer = setInterval(() => {
+          if (state.user && state.mode === "supabase") {
+            refreshAndRender();
+          }
+        }, POLL_MS);
+      }
+      function stopPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      /* ============ EVENT LISTENERS ============ */
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("loginEmail").value;
+          const pass = document.getElementById("loginPass").value;
+          const btn = document.getElementById("loginBtn");
+          btn.disabled = true;
+          btn.textContent = "Entrando…";
+          try {
+            await doLogin(email, pass);
+          } catch (err) {
+            toast(err.message || "Erro ao entrar", true);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+          }
+        });
+
+      document
+        .getElementById("studentForm")
+        .addEventListener("submit", saveStudent);
+      document
+        .getElementById("workoutForm")
+        .addEventListener("submit", saveWorkout);
+
+      /* Fechar modais com ESC */
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal-back.open").forEach((m) => {
+            m.classList.remove("open");
+          });
+          document.body.style.overflow = "";
+        }
+      });
+
+      /* ============ INIT ============ */
+      (async () => {
+        const ok = await checkConnection();
+        setConn(ok, ok ? "Conectado" : "Modo local");
+        if (!ok) {
+          document.getElementById("supabaseWarning").classList.remove("hidden");
+        }
+
+        if (loadSession()) {
+          try {
+            if (state.mode === "supabase") {
+              await fetchAll();
+            } else {
+              reloadLocal();
+            }
+            recomputeDone();
+            enterApp();
+          } catch (e) {
+            console.warn("Session restore failed:", e);
+            state.user = null;
+            saveSession();
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
