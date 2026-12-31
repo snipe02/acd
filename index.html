@@ -352,33 +352,7 @@
         border: 2px solid #142119;
         pointer-events: none;
       }
-      /* 🆕 botão de câmera sobre o thumbnail do exercício (aluno) */
-      .ex-photo-wrap {
-        position: relative;
-        width: 52px;
-        height: 52px;
-        flex-shrink: 0;
-      }
-      .ex-photo-picker {
-        position: absolute;
-        bottom: -4px;
-        right: -4px;
-        cursor: pointer;
-        line-height: 0;
-        z-index: 2;
-      }
-      .ex-photo-picker .camera-badge {
-        position: static;
-        width: 22px;
-        height: 22px;
-        font-size: 11px;
-        border: 2px solid #142119;
-        border-radius: 9999px;
-        background: #a3e635;
-        color: #15200e;
-        display: grid;
-        place-items: center;
-      }
+
       @media (max-width: 1023px) {
         .sidebar {
           display: none !important;
@@ -449,6 +423,7 @@
           width: 100%;
         }
       }
+
       @media (max-width: 420px) {
         .main {
           padding: 12px 8px calc(92px + env(safe-area-inset-bottom)) !important;
@@ -465,6 +440,7 @@
           font-size: 1.35rem !important;
         }
       }
+
       @media (max-width: 340px) {
         .mobile-nav button {
           padding: 6px 4px;
@@ -886,7 +862,6 @@
                   </div>
                 </div>
               </div>
-
               <span class="tag">SUA SEMANA DE TREINOS</span>
               <h2
                 id="greeting"
@@ -1267,13 +1242,11 @@
 
     <script>
       /* =========================================================
-         PULSE FIT — v5.4 SUPABASE
-         - Visão completa da semana do aluno (admin)
-         - Filtro por dia na área do aluno
-         - Foto de perfil para alunos (upload + exibição)
-         - 🆕 Aluno pode alterar a foto de cada exercício do treino
-         - 100% responsivo: celular, tablet e desktop
-         - Logo foto.png na tela de login e barra lateral
+         PULSE FIT — v5.4 SUPABASE (CORRIGIDO)
+         - FIX: foto do aluno agora persiste (merge localPhotos + remote)
+         - FIX: enterApp() completo com realtime + polling
+         - FIX: flag savingPhoto evita corrida entre poll e upload
+         - 100% responsivo
          ========================================================= */
 
       const SUPABASE_URL = "https://ldpdytjuxppvpphzaouz.supabase.co";
@@ -1345,12 +1318,11 @@
         MAX_REPS = 100,
         DEFAULT_REPS = 12;
 
-      const PHOTO_MAX_SIDE = 260;
-      const PHOTO_QUALITY = 0.68;
-      const PHOTO_MAX_CHARS = 300000;
-
-      const AVATAR_MAX_SIDE = 200;
-      const AVATAR_QUALITY = 0.78;
+      const PHOTO_MAX_SIDE = 260,
+        PHOTO_QUALITY = 0.68,
+        PHOTO_MAX_CHARS = 300000;
+      const AVATAR_MAX_SIDE = 200,
+        AVATAR_QUALITY = 0.78;
 
       const POLL_MS = 8000;
       const LOGS_LIMIT = 500;
@@ -1485,6 +1457,10 @@
         dayFilter: null,
       };
 
+      let savingPhoto = false;
+      let pollTimer = null;
+      let realtimeChannel = null;
+
       let sb = null;
       if (SUPABASE_CONFIGURED && window.supabase) {
         try {
@@ -1558,9 +1534,7 @@
         const inner = photo
           ? `<img src="${photo}" alt="" />`
           : esc(initials(stu.name));
-        return `<div class="avatar-wrap bg-lime-300/20 text-lime-300 font-bold ${sizeCls} ${
-          textCls || ""
-        }">${inner}</div>`;
+        return `<div class="avatar-wrap bg-lime-300/20 text-lime-300 font-bold ${sizeCls} ${textCls || ""}">${inner}</div>`;
       }
 
       /* ============ LOCAL STORAGE ============ */
@@ -1694,11 +1668,17 @@
         state.workouts = (wRes.data || []).map(mapWorkout);
         state.logs = (lRes.data || []).map(mapLog);
 
-        const localPhotos = getLocalPhotos();
-        for (const stu of state.students) {
-          if (stu.photo && !localPhotos[stu.id]) {
-            state.photos[stu.id] = stu.photo;
+        /* ===== FIX PRINCIPAL: mesclar fotos locais + remotas =====
+           Antes, localPhotos só era usado se stu.photo existisse E
+           !localPhotos[stu.id] — o que nunca acontecia após upload.
+           Agora: localPhotos é base; foto remota (quando existir) sobrescreve. */
+        if (!savingPhoto) {
+          const localPhotos = getLocalPhotos();
+          const merged = { ...localPhotos };
+          for (const stu of state.students) {
+            if (stu.photo) merged[stu.id] = stu.photo;
           }
+          state.photos = merged;
         }
       }
 
@@ -1726,7 +1706,6 @@
         }
       }
 
-      let realtimeChannel = null;
       function subscribeRealtime() {
         if (!sb || state.mode !== "supabase" || realtimeChannel) return;
         try {
@@ -1750,6 +1729,20 @@
             .subscribe();
         } catch (e) {
           console.warn("Realtime subscribe failed:", e);
+        }
+      }
+
+      function startPolling() {
+        if (pollTimer) return;
+        pollTimer = setInterval(() => {
+          if (!state.user) return;
+          refreshAndRender();
+        }, POLL_MS);
+      }
+      function stopPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
         }
       }
 
@@ -1811,7 +1804,7 @@
                 );
                 document
                   .getElementById("supabaseWarning")
-                  .classList.remove("hidden");
+                  ?.classList.remove("hidden");
               } else {
                 throw new Error("E-mail ou senha inválidos.");
               }
@@ -1838,7 +1831,7 @@
             console.warn("Supabase login error, falling back:", e);
             document
               .getElementById("supabaseWarning")
-              .classList.remove("hidden");
+              ?.classList.remove("hidden");
           }
         }
 
@@ -1873,21 +1866,25 @@
       }
 
       function logout() {
+        stopPolling();
         if (realtimeChannel && sb) {
           try {
             sb.removeChannel(realtimeChannel);
           } catch {}
           realtimeChannel = null;
         }
-        stopPolling();
         state.user = null;
         state.students = [];
         state.workouts = [];
         state.logs = [];
+        state.photos = {};
         state.dayFilter = null;
+        state.draftExercises = [];
+        state.draftStudentPhoto = "";
+        state.editingWorkoutId = null;
         saveSession();
-        document.getElementById("app").classList.add("hidden");
-        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("app")?.classList.add("hidden");
+        document.getElementById("loginScreen")?.classList.remove("hidden");
         const f = document.getElementById("loginForm");
         if (f) f.reset();
       }
@@ -1898,23 +1895,28 @@
         const items = MENUS[role];
         const current = state.page || items[0].id;
 
-        document.getElementById("mainNav").innerHTML = items
-          .map(
-            (m) => `
-          <button class="navbtn ${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
-            <span class="text-lg">${m.icon}</span><span>${m.label}</span>
-          </button>`,
-          )
-          .join("");
-
-        document.getElementById("mobileNav").innerHTML = items
-          .map(
-            (m) => `
-          <button class="${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
-            <span class="text-lg">${m.icon}</span><span>${m.short}</span>
-          </button>`,
-          )
-          .join("");
+        const mainNav = document.getElementById("mainNav");
+        if (mainNav) {
+          mainNav.innerHTML = items
+            .map(
+              (m) => `
+              <button class="navbtn ${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
+                <span class="text-lg">${m.icon}</span><span>${m.label}</span>
+              </button>`,
+            )
+            .join("");
+        }
+        const mobileNav = document.getElementById("mobileNav");
+        if (mobileNav) {
+          mobileNav.innerHTML = items
+            .map(
+              (m) => `
+              <button class="${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
+                <span class="text-lg">${m.icon}</span><span>${m.short}</span>
+              </button>`,
+            )
+            .join("");
+        }
       }
 
       function showPage(id) {
@@ -1975,14 +1977,14 @@
         el.innerHTML = list
           .map(
             (s) => `
-          <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5">
-            ${avatarHtml(s, "w-9 h-9", "text-xs")}
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-semibold truncate">${esc(s.name)}</div>
-              <div class="text-[11px] muted truncate">${esc(s.email)}</div>
-            </div>
-            <button class="text-xs text-lime-300 shrink-0" onclick="openStudentModal('${s.id}')">Editar</button>
-          </div>`,
+            <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5">
+              ${avatarHtml(s, "w-9 h-9", "text-xs")}
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold truncate">${esc(s.name)}</div>
+                <div class="text-[11px] muted truncate">${esc(s.email)}</div>
+              </div>
+              <button class="text-xs text-lime-300 shrink-0" onclick="openStudentModal('${s.id}')">Editar</button>
+            </div>`,
           )
           .join("");
       }
@@ -2020,27 +2022,24 @@
               (w) => w.studentId === s.id,
             ).length;
             return `
-          <div class="table-row flex flex-wrap items-center gap-3 py-3">
-            ${avatarHtml(s, "w-10 h-10", "text-sm")}
-            <div class="min-w-0 flex-1" style="min-width:110px">
-              <div class="text-sm font-bold truncate">${esc(s.name)}</div>
-              <div class="text-xs muted truncate">${esc(s.email)}</div>
-            </div>
-            <span class="tag shrink-0">${count} ficha(s)</span>
-            <div class="flex gap-2 flex-wrap student-row-actions">
-              <button class="btn btn-primary text-xs" onclick="openWeek('${s.id}')">📅 Semana</button>
-              ${state.mode === "local" && s.password ? `<button class="btn btn-ghost text-xs" onclick="revealPass('${s.id}')" title="Mostrar senha">👁 senha</button>` : ""}
-              <button class="btn btn-ghost text-xs" onclick="openStudentModal('${s.id}')">Editar</button>
-              <button class="btn btn-ghost text-xs text-rose-300" onclick="deleteStudent('${s.id}')">Excluir</button>
-            </div>
-          </div>`;
+              <div class="table-row flex flex-wrap items-center gap-3 py-3">
+                ${avatarHtml(s, "w-10 h-10", "text-sm")}
+                <div class="min-w-0 flex-1" style="min-width:110px">
+                  <div class="text-sm font-bold truncate">${esc(s.name)}</div>
+                  <div class="text-xs muted truncate">${esc(s.email)}</div>
+                </div>
+                <span class="tag shrink-0">${count} ficha(s)</span>
+                <div class="flex gap-2 flex-wrap student-row-actions">
+                  <button class="btn btn-primary text-xs" onclick="openWeek('${s.id}')">📅 Semana</button>
+                  ${state.mode === "local" && s.password ? `<button class="btn btn-ghost text-xs" onclick="revealPass('${s.id}')" title="Mostrar senha">👁 senha</button>` : ""}
+                  <button class="btn btn-ghost text-xs" onclick="openStudentModal('${s.id}')">Editar</button>
+                  <button class="btn btn-ghost text-xs text-rose-300" onclick="deleteStudent('${s.id}')">Excluir</button>
+                </div>
+              </div>`;
           })
           .join("");
       }
 
-      /* =========================================================
-         VISÃO SEMANAL DO ALUNO (admin)
-         ========================================================= */
       function openWeek(studentId) {
         const stu = state.students.find((s) => s.id === studentId);
         if (!stu) {
@@ -2094,7 +2093,6 @@
           const base = isToday
             ? "bg-lime-300/10 border border-lime-300/30"
             : "bg-white/5 border border-white/10";
-
           if (!dayWorkouts.length) {
             return `
               <div class="rounded-xl p-3 mb-2 ${base}">
@@ -2104,7 +2102,6 @@
                 </div>
               </div>`;
           }
-
           const cards = dayWorkouts
             .map((w) => {
               const tSets = w.exercises.reduce(
@@ -2122,30 +2119,29 @@
                     ? `<img class="ex-thumb" src="${ex.photo}" style="width:30px;height:30px" />`
                     : `<div class="ex-thumb-empty" style="width:30px;height:30px;font-size:12px">🏋️</div>`;
                   return `
-                <div class="flex items-center gap-2 text-xs py-1">
-                  ${thumb}
-                  <div class="min-w-0 flex-1 truncate">${esc(ex.name)}</div>
-                  <div class="muted shrink-0">${sets}×${ex.reps}</div>
-                  <div class="shrink-0 ${full ? "text-lime-300 font-bold" : "muted"}">${done}/${sets}</div>
-                </div>`;
+                    <div class="flex items-center gap-2 text-xs py-1">
+                      ${thumb}
+                      <div class="min-w-0 flex-1 truncate">${esc(ex.name)}</div>
+                      <div class="muted shrink-0">${sets}×${ex.reps}</div>
+                      <div class="shrink-0 ${full ? "text-lime-300 font-bold" : "muted"}">${done}/${sets}</div>
+                    </div>`;
                 })
                 .join("");
               return `
-              <div class="rounded-lg bg-black/25 p-3 mt-2">
-                <div class="flex justify-between items-start gap-2">
-                  <div class="min-w-0">
-                    <div class="font-bold text-sm truncate">${esc(w.name)}</div>
-                    <div class="text-[11px] muted truncate">${esc(w.trainer || "Personal")}</div>
+                <div class="rounded-lg bg-black/25 p-3 mt-2">
+                  <div class="flex justify-between items-start gap-2">
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm truncate">${esc(w.name)}</div>
+                      <div class="text-[11px] muted truncate">${esc(w.trainer || "Personal")}</div>
+                    </div>
+                    <span class="tag shrink-0">${w.exercises.length} ex.</span>
                   </div>
-                  <span class="tag shrink-0">${w.exercises.length} ex.</span>
-                </div>
-                <div class="progress mt-2" style="height:5px"><span style="width:${pct}%"></span></div>
-                <div class="flex justify-between text-[10px] muted mt-1"><span>${dSets}/${tSets} séries</span><span>${pct}%</span></div>
-                <div class="mt-2 divide-y divide-white/5">${exs}</div>
-              </div>`;
+                  <div class="progress mt-2" style="height:5px"><span style="width:${pct}%"></span></div>
+                  <div class="flex justify-between text-[10px] muted mt-1"><span>${dSets}/${tSets} séries</span><span>${pct}%</span></div>
+                  <div class="mt-2 divide-y divide-white/5">${exs}</div>
+                </div>`;
             })
             .join("");
-
           return `
             <div class="rounded-xl p-3 mb-2 ${base}">
               <div class="flex items-center justify-between">
@@ -2179,23 +2175,23 @@
               ? Math.round((doneSets / totalSets) * 100)
               : 0;
             return `
-          <div class="glass rounded-2xl p-4">
-            <div class="flex justify-between items-start gap-2">
-              <div class="min-w-0">
-                <div class="text-xs muted">${esc(dayLabel(w.day))}</div>
-                <div class="font-bold truncate">${esc(w.name)}</div>
-                <div class="text-xs muted truncate">${esc(stu?.name || "Aluno removido")} · ${esc(w.trainer || "Personal")}</div>
-              </div>
-              <span class="tag shrink-0">${w.exercises.length} ex.</span>
-            </div>
-            <div class="progress mt-3"><span style="width:${pct}%"></span></div>
-            <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
-            <div class="flex gap-2 mt-3 flex-wrap">
-              <button class="btn btn-ghost text-xs" onclick="openDetail('${w.id}')">Ver ficha</button>
-              <button class="btn btn-ghost text-xs" onclick="openWorkoutModal('${w.id}')">Editar</button>
-              <button class="btn btn-ghost text-xs text-rose-300" onclick="deleteWorkout('${w.id}')">Excluir</button>
-            </div>
-          </div>`;
+              <div class="glass rounded-2xl p-4">
+                <div class="flex justify-between items-start gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs muted">${esc(dayLabel(w.day))}</div>
+                    <div class="font-bold truncate">${esc(w.name)}</div>
+                    <div class="text-xs muted truncate">${esc(stu?.name || "Aluno removido")} · ${esc(w.trainer || "Personal")}</div>
+                  </div>
+                  <span class="tag shrink-0">${w.exercises.length} ex.</span>
+                </div>
+                <div class="progress mt-3"><span style="width:${pct}%"></span></div>
+                <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
+                <div class="flex gap-2 mt-3 flex-wrap">
+                  <button class="btn btn-ghost text-xs" onclick="openDetail('${w.id}')">Ver ficha</button>
+                  <button class="btn btn-ghost text-xs" onclick="openWorkoutModal('${w.id}')">Editar</button>
+                  <button class="btn btn-ghost text-xs text-rose-300" onclick="deleteWorkout('${w.id}')">Excluir</button>
+                </div>
+              </div>`;
           })
           .join("");
       }
@@ -2204,7 +2200,6 @@
         const sel = document.getElementById("liveFilter");
         const el = document.getElementById("liveList");
         if (!sel || !el) return;
-
         const current = sel.value || "all";
         const students = state.students.filter((s) => s.role !== "admin");
         sel.innerHTML =
@@ -2218,38 +2213,34 @@
         const logs = state.logs
           .filter((l) => filter === "all" || l.studentId === filter)
           .slice(0, 50);
-
         if (!logs.length) {
           el.innerHTML =
             '<p class="muted text-center py-8">Ainda não há atividades.</p>';
           return;
         }
-
         el.innerHTML = logs
           .map((l) => {
             const stu = state.students.find((s) => s.id === l.studentId);
             const w = state.workouts.find((x) => x.id === l.workoutId);
             const when = new Date(l.at);
             return `
-          <div class="glass rounded-xl p-4 flex items-center gap-3">
-            ${
-              stu
-                ? avatarHtml(stu, "w-9 h-9", "text-xs")
-                : '<div class="avatar-wrap w-9 h-9 bg-lime-300/20 text-lime-300 text-xs font-bold">?</div>'
-            }
-            <div class="min-w-0 flex-1">
-              <div class="text-sm"><b>${esc(stu?.name || "Aluno")}</b> fez <b>${esc(l.exerciseName)}</b> · série ${l.setNumber}</div>
-              <div class="text-[11px] muted">${esc(w?.name || "Treino")} · ${when.toLocaleString("pt-BR")}</div>
-            </div>
-            ${l.status === "failed" ? '<span class="tag shrink-0" style="background:#fecdd320;color:#fecdd3">Falhou</span>' : ""}
-          </div>`;
+              <div class="glass rounded-xl p-4 flex items-center gap-3">
+                ${
+                  stu
+                    ? avatarHtml(stu, "w-9 h-9", "text-xs")
+                    : '<div class="avatar-wrap w-9 h-9 bg-lime-300/20 text-lime-300 text-xs font-bold">?</div>'
+                }
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm"><b>${esc(stu?.name || "Aluno")}</b> fez <b>${esc(l.exerciseName)}</b> · série ${l.setNumber}</div>
+                  <div class="text-[11px] muted">${esc(w?.name || "Treino")} · ${when.toLocaleString("pt-BR")}</div>
+                </div>
+                ${l.status === "failed" ? '<span class="tag shrink-0" style="background:#fecdd320;color:#fecdd3">Falhou</span>' : ""}
+              </div>`;
           })
           .join("");
       }
 
-      /* =========================================================
-         Filtro por dia na área do aluno
-         ========================================================= */
+      /* ============ ÁREA DO ALUNO ============ */
       function filterDay(id) {
         if (!state.user || state.user.role === "admin") return;
         state.dayFilter = state.dayFilter === id ? null : id;
@@ -2275,11 +2266,8 @@
         const selfAvatar = document.getElementById("studentSelfAvatar");
         if (selfAvatar) {
           const photo = getPhoto(state.user.id);
-          if (photo) {
-            selfAvatar.innerHTML = `<img src="${photo}" alt="" />`;
-          } else {
-            selfAvatar.textContent = initials(state.user.name);
-          }
+          if (photo) selfAvatar.innerHTML = `<img src="${photo}" alt="" />`;
+          else selfAvatar.textContent = initials(state.user.name);
         }
 
         const greeting = document.getElementById("greeting");
@@ -2302,11 +2290,12 @@
               myWorkouts.length +
               " ficha(s) esta semana. Bora treinar!";
         }
-        document.getElementById("stuStatWorkouts").textContent =
-          myWorkouts.length;
-        document.getElementById("stuStatSets").textContent =
-          doneSets + "/" + totalSets;
-        document.getElementById("stuStatEx").textContent = totalEx;
+        const sw = document.getElementById("stuStatWorkouts");
+        const ss = document.getElementById("stuStatSets");
+        const se = document.getElementById("stuStatEx");
+        if (sw) sw.textContent = myWorkouts.length;
+        if (ss) ss.textContent = doneSets + "/" + totalSets;
+        if (se) se.textContent = totalEx;
 
         const today = todayId();
         const dayStrip = document.getElementById("dayStrip");
@@ -2330,11 +2319,9 @@
 
         const el = document.getElementById("studentWorkoutList");
         if (!el) return;
-
         const visible = state.dayFilter
           ? myWorkouts.filter((w) => w.day === state.dayFilter)
           : myWorkouts;
-
         if (!visible.length) {
           el.innerHTML = state.dayFilter
             ? '<p class="muted">Nenhuma ficha para ' +
@@ -2343,7 +2330,6 @@
             : '<p class="muted">Nenhuma ficha disponível.</p>';
           return;
         }
-
         const sorted = [...visible].sort(
           (a, b) => (a.day === today ? -1 : 0) - (b.day === today ? -1 : 0),
         );
@@ -2358,112 +2344,44 @@
         const doneSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
         const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
         return `
-        <div class="glass rounded-2xl p-4">
-          <div class="flex justify-between items-start gap-2">
-            <div class="min-w-0">
-              <div class="text-xs muted">${esc(dayLabel(w.day))}</div>
-              <div class="font-bold truncate">${esc(w.name)}</div>
+          <div class="glass rounded-2xl p-4">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="text-xs muted">${esc(dayLabel(w.day))}</div>
+                <div class="font-bold truncate">${esc(w.name)}</div>
+              </div>
+              <span class="tag shrink-0">${w.exercises.length} ex.</span>
             </div>
-            <span class="tag shrink-0">${w.exercises.length} ex.</span>
-          </div>
-          <div class="progress mt-3"><span style="width:${pct}%"></span></div>
-          <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
-          <div class="mt-3 space-y-2">
-            ${w.exercises.map((ex) => renderStudentExercise(w, ex)).join("")}
-          </div>
-        </div>`;
+            <div class="progress mt-3"><span style="width:${pct}%"></span></div>
+            <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
+            <div class="mt-3 space-y-2">
+              ${w.exercises.map((ex) => renderStudentExercise(w, ex)).join("")}
+            </div>
+          </div>`;
       }
 
-      /* 🆕 renderStudentExercise — agora com botão de câmera para o aluno
-         alterar a foto do exercício diretamente no card. */
       function renderStudentExercise(w, ex) {
         const done = doneOf(ex);
         const sets = Number(ex.sets || 0);
         const canReg = done < sets;
         const canUndoNow = done > 0;
-
-        const photoInner = ex.photo
-          ? `<button class="thumb-btn" onclick="openPhotoByKey('${w.id}','${ex.id}')" style="width:100%;height:100%"><img class="ex-thumb" src="${ex.photo}" style="width:52px;height:52px" /></button>`
+        const photoHtml = ex.photo
+          ? `<button class="thumb-btn" onclick="openPhotoByKey('${w.id}','${ex.id}')"><img class="ex-thumb" src="${ex.photo}" style="width:52px;height:52px" /></button>`
           : '<div class="ex-thumb-empty" style="width:52px;height:52px">🏋️</div>';
-
-        const photoHtml = `
-          <div class="ex-photo-wrap">
-            ${photoInner}
-            <label class="ex-photo-picker" title="Alterar foto do exercício">
-              <span class="camera-badge">📷</span>
-              <input type="file" accept="image/*" style="display:none" onchange="pickStudentExercisePhoto('${w.id}','${ex.id}', this)" />
-            </label>
-          </div>`;
-
         return `
-        <div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 sm:gap-3">
-          ${photoHtml}
-          <div class="min-w-0 flex-1">
-            <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
-            <div class="text-[11px] muted truncate">${ex.group ? esc(ex.group) + " · " : ""}${sets} × ${ex.reps}</div>
-            <div class="progress mt-1" style="height:5px"><span style="width:${sets ? (done / sets) * 100 : 0}%"></span></div>
-            <div class="text-[10px] muted mt-1">${done}/${sets} séries</div>
-          </div>
-          <div class="flex flex-col gap-1 shrink-0">
-            <button class="btn btn-primary text-xs" ${canReg ? "" : "disabled"} onclick="registerSet('${w.id}','${ex.id}')">＋</button>
-            <button class="btn btn-ghost text-xs" ${canUndoNow ? "" : "disabled"} onclick="undoSet('${w.id}','${ex.id}')">↺</button>
-          </div>
-        </div>`;
-      }
-
-      /* 🆕 O aluno escolhe uma foto para o exercício.
-         - Comprime a imagem
-         - Atualiza state.workouts (em memória)
-         - Persiste no Supabase (coluna exercises) ou no localStorage
-         - Re-renderiza */
-      async function pickStudentExercisePhoto(workoutId, exerciseId, input) {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        input.value = "";
-
-        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, async (dataUrl) => {
-          const w = state.workouts.find((x) => x.id === workoutId);
-          if (!w) return;
-          const ex = w.exercises.find((e) => e.id === exerciseId);
-          if (!ex) return;
-
-          const oldPhoto = ex.photo || "";
-          ex.photo = dataUrl;
-
-          try {
-            if (state.mode === "supabase" && sb) {
-              const exercises = w.exercises.map((e) => ({
-                id: e.id,
-                name: e.name,
-                group: e.group || "",
-                sets: Number(e.sets) || DEFAULT_SETS,
-                reps: Number(e.reps) || DEFAULT_REPS,
-                photo: e.photo || "",
-              }));
-              const { error } = await sb
-                .from("workouts")
-                .update({ exercises })
-                .eq("id", workoutId);
-              if (error) throw error;
-            } else {
-              const db = getLocal();
-              const lw = db.workouts.find((x) => x.id === workoutId);
-              if (lw) {
-                const lex = lw.exercises.find((e) => e.id === exerciseId);
-                if (lex) lex.photo = dataUrl;
-              }
-              setLocal(db);
-              reloadLocal();
-              recomputeDone();
-            }
-            renderAll();
-            toast("Foto do exercício atualizada! 📸");
-          } catch (e) {
-            ex.photo = oldPhoto;
-            renderAll();
-            toast("Erro ao salvar foto: " + (e.message || e), true);
-          }
-        });
+          <div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 sm:gap-3">
+            ${photoHtml}
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
+              <div class="text-[11px] muted truncate">${ex.group ? esc(ex.group) + " · " : ""}${sets} × ${ex.reps}</div>
+              <div class="progress mt-1" style="height:5px"><span style="width:${sets ? (done / sets) * 100 : 0}%"></span></div>
+              <div class="text-[10px] muted mt-1">${done}/${sets} séries</div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              <button class="btn btn-primary text-xs" ${canReg ? "" : "disabled"} onclick="registerSet('${w.id}','${ex.id}')">＋</button>
+              <button class="btn btn-ghost text-xs" ${canUndoNow ? "" : "disabled"} onclick="undoSet('${w.id}','${ex.id}')">↺</button>
+            </div>
+          </div>`;
       }
 
       function renderStudentHistory() {
@@ -2480,9 +2398,9 @@
           .map((l) => {
             const w = state.workouts.find((x) => x.id === l.workoutId);
             return `<div class="glass rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
-            <div class="text-xs muted w-full sm:w-32 shrink-0">${new Date(l.at).toLocaleString("pt-BR")}</div>
-            <div class="min-w-0 flex-1 text-sm"><b>${esc(l.exerciseName)}</b> · série ${l.setNumber}${w ? " · " + esc(w.name) : ""}</div>
-          </div>`;
+              <div class="text-xs muted w-full sm:w-32 shrink-0">${new Date(l.at).toLocaleString("pt-BR")}</div>
+              <div class="min-w-0 flex-1 text-sm"><b>${esc(l.exerciseName)}</b> · série ${l.setNumber}${w ? " · " + esc(w.name) : ""}</div>
+            </div>`;
           })
           .join("");
       }
@@ -2498,11 +2416,8 @@
         ];
         els.forEach((el) => {
           if (!el) return;
-          if (photo) {
-            el.innerHTML = `<img src="${photo}" alt="" />`;
-          } else {
-            el.textContent = initials(state.user.name);
-          }
+          if (photo) el.innerHTML = `<img src="${photo}" alt="" />`;
+          else el.textContent = initials(state.user.name);
         });
       }
 
@@ -2512,11 +2427,8 @@
         if (!el) return;
         const photo = state.draftStudentPhoto || "";
         const name = document.getElementById("studentName")?.value || "";
-        if (photo) {
-          el.innerHTML = `<img src="${photo}" alt="" />`;
-        } else {
-          el.textContent = initials(name || "?");
-        }
+        if (photo) el.innerHTML = `<img src="${photo}" alt="" />`;
+        else el.textContent = initials(name || "?");
       }
 
       function pickModalPhoto(input) {
@@ -2546,29 +2458,56 @@
         input.value = "";
       }
 
+      /* ===== FIX: salvar foto com proteção contra corrida + fallback local ===== */
       async function saveProfilePhoto(studentId, dataUrl) {
-        state.photos[studentId] = dataUrl;
-        const lp = getLocalPhotos();
-        lp[studentId] = dataUrl;
-        setLocalPhotos(lp);
+        savingPhoto = true;
+        try {
+          // 1) Estado em memória (UI responde imediatamente)
+          state.photos[studentId] = dataUrl;
 
-        const s = state.students.find((x) => x.id === studentId);
-        if (s) s.photo = dataUrl;
+          // 2) Backup local (sempre)
+          const lp = getLocalPhotos();
+          lp[studentId] = dataUrl;
+          setLocalPhotos(lp);
 
-        if (state.mode === "supabase" && sb) {
-          try {
-            await sb
-              .from("students")
-              .update({ photo: dataUrl })
-              .eq("id", studentId);
-          } catch (e) {
-            console.warn("Falha ao salvar foto no Supabase:", e);
+          // 3) Atualiza o array de alunos em memória
+          const s = state.students.find((x) => x.id === studentId);
+          if (s) s.photo = dataUrl;
+
+          // 4) Tenta persistir na nuvem (se aplicável)
+          let remoteOk = true;
+          if (state.mode === "supabase" && sb) {
+            try {
+              const { error } = await sb
+                .from("students")
+                .update({ photo: dataUrl })
+                .eq("id", studentId);
+              if (error) {
+                remoteOk = false;
+                console.warn("Falha ao salvar foto no Supabase:", error);
+              }
+            } catch (e) {
+              remoteOk = false;
+              console.warn("Falha ao salvar foto no Supabase:", e);
+            }
           }
-        }
 
-        updateOwnAvatar();
-        renderAll();
-        toast("Foto de perfil atualizada! 📸");
+          // 5) Atualiza avatares e listas
+          updateOwnAvatar();
+          renderAll();
+
+          if (state.mode === "supabase" && sb && !remoteOk) {
+            toast(
+              "Foto salva neste aparelho. Sincronização na nuvem falhou.",
+              false,
+              4000,
+            );
+          } else {
+            toast("Foto de perfil atualizada! 📸");
+          }
+        } finally {
+          savingPhoto = false;
+        }
       }
 
       /* ============ STUDENT MODAL ============ */
@@ -2908,19 +2847,19 @@
               ? `<img class="ex-thumb" src="${ex.photo}" style="width:48px;height:48px" />`
               : `<label class="ex-thumb-empty" style="width:48px;height:48px;cursor:pointer" title="Adicionar foto">📷<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(${i}, this)" /></label>`;
             return `
-          <div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 flex-wrap">
-            <div class="w-12 h-12 shrink-0">${thumb}</div>
-            <div class="min-w-0 flex-1" style="min-width:90px">
-              <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
-              <div class="text-[10px] muted truncate">${esc(ex.group || "")}</div>
-            </div>
-            <div class="flex items-center gap-1 text-xs shrink-0">
-              <input type="number" min="${MIN_SETS}" max="${MAX_SETS}" value="${ex.sets}" class="field !p-1 !w-14 text-center" onchange="updateDraftSets(${i}, this)" />
-              <span class="muted">×</span>
-              <input type="number" min="${MIN_REPS}" max="${MAX_REPS}" value="${ex.reps}" class="field !p-1 !w-14 text-center" onchange="updateDraftReps(${i}, this)" />
-            </div>
-            <button class="text-rose-300 px-2 shrink-0" onclick="removeDraftExercise(${i})" title="Remover">×</button>
-          </div>`;
+              <div class="rounded-xl bg-white/5 p-2 flex items-center gap-2 flex-wrap">
+                <div class="w-12 h-12 shrink-0">${thumb}</div>
+                <div class="min-w-0 flex-1" style="min-width:90px">
+                  <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
+                  <div class="text-[10px] muted truncate">${esc(ex.group || "")}</div>
+                </div>
+                <div class="flex items-center gap-1 text-xs shrink-0">
+                  <input type="number" min="${MIN_SETS}" max="${MAX_SETS}" value="${ex.sets}" class="field !p-1 !w-14 text-center" onchange="updateDraftSets(${i}, this)" />
+                  <span class="muted">×</span>
+                  <input type="number" min="${MIN_REPS}" max="${MAX_REPS}" value="${ex.reps}" class="field !p-1 !w-14 text-center" onchange="updateDraftReps(${i}, this)" />
+                </div>
+                <button class="text-rose-300 px-2 shrink-0" onclick="removeDraftExercise(${i})" title="Remover">×</button>
+              </div>`;
           })
           .join("");
       }
@@ -2933,7 +2872,6 @@
         state.draftExercises[i].sets = n;
         el.value = n;
       }
-
       function updateDraftReps(i, el) {
         const n = Math.max(
           MIN_REPS,
@@ -2942,7 +2880,6 @@
         state.draftExercises[i].reps = n;
         el.value = n;
       }
-
       function removeDraftExercise(i) {
         state.draftExercises.splice(i, 1);
         renderSelectedExercises();
@@ -3096,49 +3033,31 @@
               ? `<button class="thumb-btn" onclick="openPhotoByKey('${w.id}','${ex.id}')"><img class="ex-thumb" src="${ex.photo}" style="width:60px;height:60px" /></button>`
               : '<div class="ex-thumb-empty" style="width:60px;height:60px">🏋️</div>';
             return `
-          <div class="rounded-xl bg-white/5 p-3 flex items-center gap-3 mb-2">
-            ${photoHtml}
-            <div class="min-w-0 flex-1">
-              <div class="font-semibold truncate">${esc(ex.name)}</div>
-              <div class="text-xs muted">${esc(ex.group || "")} · ${sets} × ${ex.reps} · feito: ${done}/${sets}</div>
-            </div>
-          </div>`;
+              <div class="rounded-xl bg-white/5 p-3 flex items-center gap-3 mb-2">
+                ${photoHtml}
+                <div class="min-w-0 flex-1">
+                  <div class="font-semibold truncate">${esc(ex.name)}</div>
+                  <div class="text-xs muted">${esc(ex.group || "")} · ${sets} × ${ex.reps} · feito: ${done}/${sets}</div>
+                </div>
+              </div>`;
           })
           .join("");
         openModal("detailModal");
       }
 
-      /* 🆕 openPhotoByKey — agora mostra botão "Alterar foto" se o aluno
-         for o dono do treino. */
       function openPhotoByKey(wid, eid) {
         const w = state.workouts.find((x) => x.id === wid);
         const ex = w?.exercises.find((e) => e.id === eid);
         if (!ex || !ex.photo) return;
-
         document.getElementById("photoModalCaption").textContent = ex.name;
-
-        const isOwner =
-          state.user &&
-          state.user.role !== "admin" &&
-          w.studentId === state.user.id;
-
-        const changeBtn = isOwner
-          ? `<label class="btn btn-ghost w-full mt-3 cursor-pointer" style="display:flex;justify-content:center;align-items:center;gap:6px">
-               📷 Alterar foto do exercício
-               <input type="file" accept="image/*" style="display:none"
-                      onchange="pickStudentExercisePhoto('${wid}','${eid}', this); closeModal('photoModal');" />
-             </label>`
-          : "";
-
         document.getElementById("photoModalImg").innerHTML =
           '<img src="' +
           ex.photo +
-          '" style="max-width:100%;border-radius:14px" />' +
-          changeBtn;
+          '" style="max-width:100%;border-radius:14px" />';
         openModal("photoModal");
       }
 
-      /* ============ REGISTER / UNDO SET (aluno) ============ */
+      /* ============ REGISTER / UNDO SET ============ */
       async function registerSet(workoutId, exerciseId) {
         const w = state.workouts.find((x) => x.id === workoutId);
         const ex = w?.exercises.find((e) => e.id === exerciseId);
@@ -3205,108 +3124,99 @@
         }
       }
 
-      /* ============ ENTER APP / POLLING / INIT ============ */
+      /* ============ ENTER APP ============ */
       function enterApp() {
-        document.getElementById("loginScreen").classList.add("hidden");
-        document.getElementById("app").classList.remove("hidden");
+        document.getElementById("loginScreen")?.classList.add("hidden");
+        document.getElementById("app")?.classList.remove("hidden");
 
-        const isAdmin = state.user.role === "admin";
-        const roleLabel = isAdmin ? "Personal" : "Aluno";
-        const areaLabel = isAdmin ? "Área do personal" : "Área do aluno";
+        const role = state.user?.role === "admin" ? "admin" : "aluno";
+        const setText = (id, txt) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = txt;
+        };
 
-        document.getElementById("userName").textContent =
-          state.user.name || "—";
-        document.getElementById("userRole").textContent = roleLabel;
-        document.getElementById("topUserName").textContent =
-          state.user.name || "—";
-        document.getElementById("topUserRole").textContent = areaLabel;
+        setText("userName", state.user?.name || "—");
+        setText("userRole", role === "admin" ? "Personal" : "Aluno");
+        setText("topUserName", state.user?.name || "Pulse Fit");
+        setText(
+          "topUserRole",
+          role === "admin" ? "Área do personal" : "Área do aluno",
+        );
 
-        const items = MENUS[isAdmin ? "admin" : "aluno"];
-        showPage(items[0].id);
+        const items = MENUS[role];
+        const first = items?.[0]?.id || "dashboard";
+        showPage(first);
         renderAll();
-        updateOwnAvatar();
 
-        if (state.mode === "supabase") {
+        if (state.mode === "supabase" && sb) {
           subscribeRealtime();
-        }
-        startPolling();
-      }
-
-      let pollTimer = null;
-      function startPolling() {
-        stopPolling();
-        pollTimer = setInterval(() => {
-          if (state.user && state.mode === "supabase") {
-            refreshAndRender();
-          }
-        }, POLL_MS);
-      }
-      function stopPolling() {
-        if (pollTimer) {
-          clearInterval(pollTimer);
-          pollTimer = null;
+          startPolling();
         }
       }
 
-      /* ============ EVENT LISTENERS ============ */
+      /* ============ EVENTS ============ */
       document
         .getElementById("loginForm")
-        .addEventListener("submit", async (e) => {
+        ?.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const email = document.getElementById("loginEmail").value;
-          const pass = document.getElementById("loginPass").value;
           const btn = document.getElementById("loginBtn");
-          btn.disabled = true;
-          btn.textContent = "Entrando…";
+          const email = document.getElementById("loginEmail")?.value || "";
+          const pass = document.getElementById("loginPass")?.value || "";
+          if (!email || !pass) {
+            toast("Preencha e-mail e senha.", true);
+            return;
+          }
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Entrando…";
+          }
           try {
             await doLogin(email, pass);
           } catch (err) {
-            toast(err.message || "Erro ao entrar", true);
+            toast(err?.message || "Erro ao entrar.", true);
           } finally {
-            btn.disabled = false;
-            btn.textContent = "Entrar";
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Entrar";
+            }
           }
         });
 
       document
         .getElementById("studentForm")
-        .addEventListener("submit", saveStudent);
+        ?.addEventListener("submit", saveStudent);
       document
         .getElementById("workoutForm")
-        .addEventListener("submit", saveWorkout);
-
-      /* Fechar modais com ESC */
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          document.querySelectorAll(".modal-back.open").forEach((m) => {
-            m.classList.remove("open");
-          });
-          document.body.style.overflow = "";
-        }
-      });
+        ?.addEventListener("submit", saveWorkout);
 
       /* ============ INIT ============ */
-      (async () => {
+      (async function init() {
+        setConn(false, "Verificando…");
         const ok = await checkConnection();
-        setConn(ok, ok ? "Conectado" : "Modo local");
-        if (!ok) {
-          document.getElementById("supabaseWarning").classList.remove("hidden");
+        if (ok) {
+          setConn(true, "Sistema ativo");
+        } else {
+          setConn(false, "Modo local");
+          if (sb) {
+            document
+              .getElementById("supabaseWarning")
+              ?.classList.remove("hidden");
+          }
         }
 
         if (loadSession()) {
-          try {
-            if (state.mode === "supabase") {
+          if (state.mode === "supabase" && sb) {
+            try {
               await fetchAll();
-            } else {
-              reloadLocal();
+              recomputeDone();
+            } catch (e) {
+              console.warn("Falha ao restaurar sessão:", e);
             }
+          } else {
+            reloadLocal();
             recomputeDone();
-            enterApp();
-          } catch (e) {
-            console.warn("Session restore failed:", e);
-            state.user = null;
-            saveSession();
           }
+          enterApp();
         }
       })();
     </script>
