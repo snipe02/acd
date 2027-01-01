@@ -8,17 +8,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              pulse: {
-                950: "#0b120f", 900: "#101a16", 800: "#17251e",
-                700: "#22362b", 500: "#a3e635", 400: "#bef264",
-              },
-            },
-            boxShadow: { glow: "0 0 35px rgba(163,230,53,.15)" },
-          },
-        },
+        theme: { extend: {
+          colors: { pulse: { 950:"#0b120f",900:"#101a16",800:"#17251e",700:"#22362b",500:"#a3e635",400:"#bef264" } },
+          boxShadow: { glow: "0 0 35px rgba(163,230,53,.15)" },
+        } },
       };
     </script>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -26,42 +19,24 @@
     <style>
       * { box-sizing: border-box; }
       html, body { overflow-x: hidden; width: 100%; }
-      body {
-        font-family: "DM Sans", sans-serif;
-        background: #0b120f; color: #edf4ee;
-        -webkit-tap-highlight-color: transparent;
-        min-height: 100vh; min-height: 100dvh;
-      }
-      button, .btn, .navbtn, .day-pill {
-        touch-action: manipulation;
-        -webkit-user-select: none; user-select: none;
-      }
-      .glass {
-        background: linear-gradient(145deg, rgba(30,48,38,.92), rgba(17,29,22,.92));
-        border: 1px solid rgba(190,242,100,.1);
-        backdrop-filter: blur(14px);
-      }
+      body { font-family: "DM Sans", sans-serif; background: #0b120f; color: #edf4ee;
+             -webkit-tap-highlight-color: transparent; min-height: 100vh; min-height: 100dvh; }
+      button, .btn, .navbtn, .day-pill { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+      .glass { background: linear-gradient(145deg, rgba(30,48,38,.92), rgba(17,29,22,.92));
+               border: 1px solid rgba(190,242,100,.1); backdrop-filter: blur(14px); }
       .muted { color: #91a397; }
-      .navbtn {
-        display: flex; align-items: center; gap: 12px; width: 100%;
-        padding: 12px 14px; border-radius: 13px; color: #9eafa4;
-        text-align: left; transition: .2s;
-      }
+      .navbtn { display: flex; align-items: center; gap: 12px; width: 100%;
+                padding: 12px 14px; border-radius: 13px; color: #9eafa4; text-align: left; transition: .2s; }
       .navbtn:hover, .navbtn.active { background: rgba(163,230,53,.12); color: #bef264; }
       .navbtn.active { box-shadow: inset 3px 0 #a3e635; }
-      .field {
-        width: 100%; background: #101a16; border: 1px solid #314439;
-        border-radius: 12px; padding: 11px 13px; color: #eff7ef;
-        outline: none; transition: .2s; font-size: 16px; min-width: 0;
-      }
+      .field { width: 100%; background: #101a16; border: 1px solid #314439; border-radius: 12px;
+               padding: 11px 13px; color: #eff7ef; outline: none; transition: .2s; font-size: 16px; min-width: 0; }
       .field:focus { border-color: #a3e635; box-shadow: 0 0 0 3px #a3e63520; }
       .pass-wrap { position: relative; }
-      .pass-toggle {
-        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-        width: 34px; height: 34px; border-radius: 10px;
-        display: grid; place-items: center; background: transparent;
-        border: none; cursor: pointer; font-size: 16px; color: #91a397; transition: .2s;
-      }
+      .pass-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+                     width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+                     background: transparent; border: none; cursor: pointer; font-size: 16px;
+                     color: #91a397; transition: .2s; }
       .pass-toggle:hover { background: #ffffff14; color: #bef264; }
       .field.has-toggle { padding-right: 46px; }
       .btn { border-radius: 12px; padding: 10px 15px; font-weight: 700; transition: .2s; white-space: nowrap; }
@@ -71,89 +46,66 @@
       .btn-ghost { background: #ffffff0b; border: 1px solid #ffffff16; color: #e8f1e9; }
       .btn-ghost:hover { background: #ffffff16; }
       .btn-ghost:disabled { opacity: .35; cursor: not-allowed; }
-      .stat {
-        background: linear-gradient(145deg, #1a2a20, #111c16);
-        border: 1px solid #b7ed5b18; border-radius: 18px;
-      }
+      .stat { background: linear-gradient(145deg, #1a2a20, #111c16);
+              border: 1px solid #b7ed5b18; border-radius: 18px; }
       .page { display: none; animation: rise .35s ease; }
       .page.active { display: block; }
       @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
       @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 #a3e63555; } 50% { box-shadow: 0 0 0 8px #a3e63500; } }
-      .live-dot { width: 8px; height: 8px; background: #a3e635; border-radius: 50%; animation: pulse 1.8s infinite; transition: background .3s; flex-shrink: 0; }
+      .live-dot { width: 8px; height: 8px; background: #a3e635; border-radius: 50%;
+                  animation: pulse 1.8s infinite; transition: background .3s; flex-shrink: 0; }
       .progress { height: 7px; background: #ffffff12; border-radius: 99px; overflow: hidden; }
-      .progress > span { display: block; height: 100%; background: linear-gradient(90deg, #84cc16, #d9f99d); border-radius: 99px; transition: width .3s; }
+      .progress > span { display: block; height: 100%; background: linear-gradient(90deg, #84cc16, #d9f99d);
+                         border-radius: 99px; transition: width .3s; }
       .table-row { border-bottom: 1px solid #ffffff0d; }
       .tag { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #a3e63518; color: #bef264; white-space: nowrap; }
-      .modal-back {
-        position: fixed; inset: 0; background: #000b; display: none;
-        align-items: flex-start; justify-content: center; overflow-y: auto;
-        -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-        padding: 20px; z-index: 50;
-      }
+      .modal-back { position: fixed; inset: 0; background: #000b; display: none; align-items: flex-start;
+                    justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch;
+                    overscroll-behavior: contain; padding: 20px; z-index: 50; }
       .modal-back.open { display: flex; }
       .modal-back.top { z-index: 70; }
-      .modal {
-        margin: auto; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto;
-        -webkit-overflow-scrolling: touch; background: #142119;
-        border: 1px solid #526b4d; border-radius: 22px; padding: 22px;
-        animation: rise .2s ease; overflow-wrap: anywhere;
-      }
-      .toast {
-        position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
-        background: #d9f99d; color: #17220e; padding: 12px 18px; border-radius: 12px;
-        font-weight: 700; z-index: 90; box-shadow: 0 10px 40px #0008;
-        animation: rise .2s ease; max-width: calc(100vw - 32px); word-break: break-word;
-      }
+      .modal { margin: auto; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto;
+               -webkit-overflow-scrolling: touch; background: #142119; border: 1px solid #526b4d;
+               border-radius: 22px; padding: 22px; animation: rise .2s ease; overflow-wrap: anywhere; }
+      .toast { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+               background: #d9f99d; color: #17220e; padding: 12px 18px; border-radius: 12px;
+               font-weight: 700; z-index: 90; box-shadow: 0 10px 40px #0008; animation: rise .2s ease;
+               max-width: calc(100vw - 32px); word-break: break-word; }
       .toast.err { background: #fecdd3; color: #4c0519; }
       .toast.warn { background: #fde68a; color: #78350f; }
       .mobile-nav { display: none; }
-      .ex-thumb { border-radius: 12px; border: 1px solid rgba(255,255,255,.12); object-fit: cover; display: block; background: #0d1712; }
-      .ex-thumb-empty {
-        border-radius: 12px; border: 1px dashed rgba(163,230,53,.25);
-        display: grid; place-items: center; color: #a3e635;
-        background: rgba(163,230,53,.05); font-size: 18px;
-      }
+      .ex-thumb { border-radius: 12px; border: 1px solid rgba(255,255,255,.12); object-fit: cover;
+                  display: block; background: #0d1712; }
+      .ex-thumb-empty { border-radius: 12px; border: 1px dashed rgba(163,230,53,.25);
+                        display: grid; place-items: center; color: #a3e635;
+                        background: rgba(163,230,53,.05); font-size: 18px; }
       .thumb-btn { padding: 0; border: none; background: none; cursor: zoom-in; line-height: 0; flex-shrink: 0; }
       .day-pill { transition: .2s; cursor: pointer; }
       .day-pill:hover { background: rgba(163,230,53,.16); }
-      .avatar-wrap { border-radius: 9999px; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; line-height: 1; }
+      .avatar-wrap { border-radius: 9999px; overflow: hidden; display: grid; place-items: center;
+                     flex-shrink: 0; line-height: 1; }
       .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .photo-picker { position: relative; cursor: pointer; display: inline-block; flex-shrink: 0; }
       .photo-picker input[type="file"] { display: none; }
-      .camera-badge {
-        position: absolute; bottom: -2px; right: -2px; width: 26px; height: 26px;
-        border-radius: 9999px; background: #a3e635; color: #15200e;
-        display: grid; place-items: center; font-size: 13px;
-        border: 2px solid #142119; pointer-events: none;
-      }
+      .camera-badge { position: absolute; bottom: -2px; right: -2px; width: 26px; height: 26px;
+                      border-radius: 9999px; background: #a3e635; color: #15200e; display: grid;
+                      place-items: center; font-size: 13px; border: 2px solid #142119; pointer-events: none; }
       .ex-photo-wrap { position: relative; flex-shrink: 0; line-height: 0; }
-      .ex-camera {
-        position: absolute; bottom: -4px; right: -4px; width: 22px; height: 22px;
-        border-radius: 9999px; background: #a3e635; color: #15200e;
-        display: grid; place-items: center; font-size: 11px;
-        border: 2px solid #142119; cursor: pointer; line-height: 0;
-      }
+      .ex-camera { position: absolute; bottom: -4px; right: -4px; width: 22px; height: 22px;
+                   border-radius: 9999px; background: #a3e635; color: #15200e; display: grid;
+                   place-items: center; font-size: 11px; border: 2px solid #142119;
+                   cursor: pointer; line-height: 0; }
       .ex-camera input[type="file"] { display: none; }
-
       @media (max-width: 1023px) {
         .sidebar { display: none !important; }
-        .mobile-nav {
-          display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-          background: #111d16ed; backdrop-filter: blur(16px);
-          border-top: 1px solid #ffffff15; justify-content: space-around;
-          padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
-        }
-        .mobile-nav button {
-          font-size: 10px; color: #9eafa4; display: flex; flex-direction: column;
-          align-items: center; gap: 3px; padding: 6px 10px; border-radius: 10px;
-          flex: 1; max-width: 100px;
-        }
+        .mobile-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+                      background: #111d16ed; backdrop-filter: blur(16px); border-top: 1px solid #ffffff15;
+                      justify-content: space-around; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); }
+        .mobile-nav button { font-size: 10px; color: #9eafa4; display: flex; flex-direction: column;
+                             align-items: center; gap: 3px; padding: 6px 10px; border-radius: 10px;
+                             flex: 1; max-width: 100px; }
         .mobile-nav button.active { color: #bef264; background: rgba(163,230,53,.1); }
-        .main {
-          margin-left: 0 !important;
-          padding: 14px 12px calc(92px + env(safe-area-inset-bottom)) !important;
-          width: 100%;
-        }
+        .main { margin-left: 0 !important; padding: 14px 12px calc(92px + env(safe-area-inset-bottom)) !important; width: 100%; }
         .topbar { padding: 10px 4px !important; margin-bottom: 18px !important; }
         .hide-mobile { display: none !important; }
         .grid-stats { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
@@ -178,27 +130,6 @@
     </style>
   </head>
   <body>
-
-    <!--
-      ===================================================================
-      SQL OBRIGATÓRIO (execute no SQL Editor do Supabase uma vez):
-
-      ALTER TABLE students ADD COLUMN IF NOT EXISTS photo TEXT DEFAULT '';
-
-      CREATE OR REPLACE FUNCTION app_set_student_photo(p_student_id uuid, p_photo text)
-      RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
-        UPDATE students SET photo = p_photo WHERE id = p_student_id;
-      $$;
-      GRANT EXECUTE ON FUNCTION app_set_student_photo(uuid, text) TO anon, authenticated;
-
-      CREATE OR REPLACE FUNCTION app_set_workout_exercises(p_workout_id uuid, p_exercises jsonb)
-      RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
-        UPDATE workouts SET exercises = p_exercises WHERE id = p_workout_id;
-      $$;
-      GRANT EXECUTE ON FUNCTION app_set_workout_exercises(uuid, jsonb) TO anon, authenticated;
-      ===================================================================
-    -->
-
     <!-- LOGIN -->
     <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 sm:p-5 relative overflow-hidden">
       <div class="absolute -right-24 -top-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"></div>
@@ -287,7 +218,6 @@
           </div>
         </header>
 
-        <!-- Dashboard -->
         <section id="dashboard" class="page">
           <div class="glass rounded-3xl p-5 sm:p-6 md:p-8 mb-6 relative overflow-hidden">
             <div class="absolute -right-12 -top-20 w-64 h-64 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"></div>
@@ -352,7 +282,6 @@
           </div>
         </section>
 
-        <!-- Alunos -->
         <section id="alunos" class="page">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div class="min-w-0">
@@ -371,7 +300,6 @@
           </div>
         </section>
 
-        <!-- Treinos -->
         <section id="treinos" class="page">
           <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
             <div class="min-w-0">
@@ -385,7 +313,6 @@
           </div>
         </section>
 
-        <!-- Acompanhamento -->
         <section id="acompanhamento" class="page">
           <div class="mb-5">
             <h2 class="text-xl font-bold">Acompanhamento ao vivo</h2>
@@ -403,7 +330,6 @@
           <p class="text-xs muted mt-5" id="syncHint">✅ Sincronização em tempo real.</p>
         </section>
 
-        <!-- Meus treinos -->
         <section id="meusTreinos" class="page">
           <div class="glass rounded-3xl p-5 sm:p-6 md:p-8 mb-6 relative overflow-hidden">
             <div class="absolute -right-12 -top-20 w-64 h-64 rounded-full bg-lime-300/10 blur-3xl pointer-events-none"></div>
@@ -442,7 +368,6 @@
           <div id="studentWorkoutList" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- Histórico -->
         <section id="historico" class="page">
           <div class="mb-5">
             <h2 class="text-xl font-bold">Meu histórico</h2>
@@ -602,15 +527,13 @@
     </div>
 
     <script>
-      /* =========================================================
-         PULSE FIT — v7.0 — SYNC DE FOTOS CORRIGIDO (RPC + fallback)
-         Correções:
-          - Usa RPC app_set_student_photo (SECURITY DEFINER) → bypass RLS
-          - Fallback para UPDATE direto (caso RPC não exista)
-          - Usa RPC app_set_workout_exercises para fotos de exercício
-          - Diagnóstico: loga erro real no console + toast com detalhes
-          - Retry automático 1x em caso de falha transitória
-         ========================================================= */
+      /* =====================================================================
+         PULSE FIT — v8.0 — CORRIGIDO E COMPLETO
+         - JS completo (não truncado)
+         - Formulários conectados via addEventListener
+         - registerSet / undoSet / saveWorkout / openDetail / openPhotoByKey
+         - Fotos via RPC (bypass RLS) com fallback
+         ===================================================================== */
 
       const SUPABASE_URL = "https://ldpdytjuxppvpphzaouz.supabase.co";
       const SUPABASE_KEY = "sb_publishable_Tco6Nrhgmz2Tvter2wjhOw_j4GiwMXh";
@@ -640,60 +563,54 @@
 
       const PHOTO_MAX_SIDE = 260, PHOTO_QUALITY = 0.68, PHOTO_MAX_CHARS = 300000;
       const AVATAR_MAX_SIDE = 180, AVATAR_QUALITY = 0.75;
-
-      const POLL_MS = 8000;
-      const LOGS_LIMIT = 500;
+      const POLL_MS = 8000, LOGS_LIMIT = 500;
 
       const DAYS = [
-        { id: "seg", label: "Segunda-feira", short: "Seg" },
-        { id: "ter", label: "Terça-feira", short: "Ter" },
-        { id: "qua", label: "Quarta-feira", short: "Qua" },
-        { id: "qui", label: "Quinta-feira", short: "Qui" },
-        { id: "sex", label: "Sexta-feira", short: "Sex" },
-        { id: "sab", label: "Sábado", short: "Sáb" },
-        { id: "dom", label: "Domingo", short: "Dom" },
+        { id:"seg", label:"Segunda-feira", short:"Seg" },
+        { id:"ter", label:"Terça-feira",   short:"Ter" },
+        { id:"qua", label:"Quarta-feira",  short:"Qua" },
+        { id:"qui", label:"Quinta-feira",  short:"Qui" },
+        { id:"sex", label:"Sexta-feira",   short:"Sex" },
+        { id:"sab", label:"Sábado",        short:"Sáb" },
+        { id:"dom", label:"Domingo",       short:"Dom" },
       ];
 
       const MENUS = {
         admin: [
-          { id: "dashboard", icon: "◫", label: "Visão geral", short: "Início" },
-          { id: "alunos", icon: "♙", label: "Alunos", short: "Alunos" },
-          { id: "treinos", icon: "▤", label: "Fichas de treino", short: "Treinos" },
-          { id: "acompanhamento", icon: "◉", label: "Acompanhamento", short: "Ao vivo" },
+          { id:"dashboard",       icon:"◫", label:"Visão geral",       short:"Início" },
+          { id:"alunos",          icon:"♙", label:"Alunos",            short:"Alunos" },
+          { id:"treinos",         icon:"▤", label:"Fichas de treino",  short:"Treinos" },
+          { id:"acompanhamento",  icon:"◉", label:"Acompanhamento",    short:"Ao vivo" },
         ],
         aluno: [
-          { id: "meusTreinos", icon: "▤", label: "Meus treinos", short: "Treinos" },
-          { id: "historico", icon: "◷", label: "Histórico", short: "Histórico" },
+          { id:"meusTreinos", icon:"▤", label:"Meus treinos", short:"Treinos" },
+          { id:"historico",   icon:"◷", label:"Histórico",    short:"Histórico" },
         ],
       };
 
       const TITLES = {
-        dashboard: "Visão geral", alunos: "Alunos", treinos: "Fichas de treino",
-        acompanhamento: "Acompanhamento ao vivo", meusTreinos: "Meus treinos da semana",
-        historico: "Meu histórico",
+        dashboard:"Visão geral", alunos:"Alunos", treinos:"Fichas de treino",
+        acompanhamento:"Acompanhamento ao vivo", meusTreinos:"Meus treinos da semana",
+        historico:"Meu histórico",
       };
 
-      const uid = () =>
-        window.crypto && crypto.randomUUID
-          ? crypto.randomUUID()
-          : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+      const uid = () => (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
 
-      const esc = (s) =>
-        String(s ?? "").replace(/[&<>"']/g, (c) =>
-          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-        );
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+        ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
 
-      const initials = (n) =>
-        String(n || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
-
+      const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
       const todayId = () => DAYS[(new Date().getDay() + 6) % 7].id;
-      const dayLabel = (id) => DAYS.find((d) => d.id === id)?.label || "Sem dia definido";
+      const dayLabel = (id) => DAYS.find(d => d.id === id)?.label || "Sem dia definido";
 
       const doneOf = (ex) => Number(ex?.done || 0);
       const canRegister = (ex) => doneOf(ex) < Number(ex?.sets || 0);
       const canUndo = (ex) => doneOf(ex) > 0;
       const isDoneLog = (l) => l && l.status !== "failed";
 
+      /* ============ TOAST/MODAIS ============ */
       function toast(t, isErr, ms) {
         const el = document.createElement("div");
         el.className = "toast" + (isErr ? " err" : "");
@@ -701,7 +618,6 @@
         document.body.append(el);
         setTimeout(() => el.remove(), ms || (isErr ? 4200 : 2600));
       }
-
       function openModal(id) {
         document.getElementById(id)?.classList.add("open");
         document.body.style.overflow = "hidden";
@@ -710,7 +626,6 @@
         document.getElementById(id)?.classList.remove("open");
         document.body.style.overflow = "";
       }
-
       function togglePass(inputId, btn) {
         const input = document.getElementById(inputId);
         if (!input) return;
@@ -728,11 +643,10 @@
         editingWorkoutId: null, draftExercises: [], draftStudentPhoto: "",
         dayFilter: null,
       };
-
       let savingPhotoCount = 0;
       let pollTimer = null;
       let realtimeChannel = null;
-      let photoRpcAvailable = null; // null=desconhecido, true/false
+      let photoRpcAvailable = null;
 
       let sb = null;
       if (SUPABASE_CONFIGURED && window.supabase) {
@@ -740,16 +654,13 @@
         catch (e) { console.warn("Supabase init failed", e); }
       }
 
-      /* ============ FOTO HELPERS ============ */
+      /* ============ FOTOS (LOCAL) ============ */
       function getLocalPhotos() {
-        try { return JSON.parse(localStorage.getItem(PHOTOS_KEY)) || {}; }
-        catch { return {}; }
+        try { return JSON.parse(localStorage.getItem(PHOTOS_KEY)) || {}; } catch { return {}; }
       }
       function setLocalPhotos(obj) {
-        try {
-          localStorage.setItem(PHOTOS_KEY, JSON.stringify(obj));
-          return true;
-        } catch (e) {
+        try { localStorage.setItem(PHOTOS_KEY, JSON.stringify(obj)); return true; }
+        catch (e) {
           console.warn("Falha ao salvar fotos localmente:", e);
           if (e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014)) {
             toast("Armazenamento local cheio. Remova fotos antigas.", true, 5000);
@@ -757,18 +668,15 @@
           return false;
         }
       }
-
       function getPhoto(id) {
         if (!id) return "";
         if (state.photos[id]) return state.photos[id];
         if (state.user && state.user.id === id && state.user.photo) return state.user.photo;
-        const s = state.students.find((x) => x.id === id);
+        const s = state.students.find(x => x.id === id);
         if (s && s.photo) return s.photo;
         const lp = getLocalPhotos();
-        if (lp[id]) return lp[id];
-        return "";
+        return lp[id] || "";
       }
-
       function exercisePhotoKey(workoutId, exerciseId) {
         const sid = state.user?.id || "anon";
         return `ex::${sid}::${workoutId}::${exerciseId}`;
@@ -787,9 +695,7 @@
         if (!file.type.startsWith("image/")) { toast("Selecione uma imagem.", true); done(); return; }
         const t = (file.type || "").toLowerCase();
         if (t === "image/heic" || t === "image/heif") {
-          toast("Formato HEIC não suportado. Use JPEG ou PNG.", true, 5000);
-          done();
-          return;
+          toast("Formato HEIC não suportado. Use JPEG ou PNG.", true, 5000); done(); return;
         }
         const reader = new FileReader();
         reader.onload = () => {
@@ -798,16 +704,14 @@
             try {
               const canvas = document.createElement("canvas");
               const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.width  = Math.max(1, Math.round(img.width  * scale));
               canvas.height = Math.max(1, Math.round(img.height * scale));
-              const ctx = canvas.getContext("2d");
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
               let dataUrl = canvas.toDataURL("image/jpeg", quality);
               if (dataUrl.length > PHOTO_MAX_CHARS) dataUrl = canvas.toDataURL("image/jpeg", 0.5);
               cb(dataUrl);
-            } catch (err) {
-              toast("Não foi possível processar a imagem.", true);
-            } finally { done(); }
+            } catch { toast("Não foi possível processar a imagem.", true); }
+            finally { done(); }
           };
           img.onerror = () => { toast("Não foi possível ler a imagem.", true); done(); };
           img.src = reader.result;
@@ -825,9 +729,8 @@
 
       /* ============ LOCAL STORAGE ============ */
       function getLocal() {
-        try {
-          return JSON.parse(localStorage.getItem(KEY)) || { students: [], workouts: [], logs: [] };
-        } catch { return { students: [], workouts: [], logs: [] }; }
+        try { return JSON.parse(localStorage.getItem(KEY)) || { students:[], workouts:[], logs:[] }; }
+        catch { return { students:[], workouts:[], logs:[] }; }
       }
       function setLocal(data) { localStorage.setItem(KEY, JSON.stringify(data)); }
       function reloadLocal() {
@@ -846,11 +749,7 @@
       function loadSession() {
         try {
           const s = JSON.parse(localStorage.getItem(SESSION_KEY));
-          if (s && s.user) {
-            state.user = s.user;
-            state.mode = s.mode || "local";
-            return true;
-          }
+          if (s && s.user) { state.user = s.user; state.mode = s.mode || "local"; return true; }
         } catch {}
         return false;
       }
@@ -861,14 +760,13 @@
         if (typeof exs === "string") { try { exs = JSON.parse(exs); } catch { exs = []; } }
         return {
           id: r.id, studentId: r.student_id, day: r.day, trainer: r.trainer, name: r.name,
-          exercises: Array.isArray(exs) ? exs.map((e) => ({
+          exercises: Array.isArray(exs) ? exs.map(e => ({
             id: e.id || uid(), name: e.name || "", group: e.group || "",
             sets: Number(e.sets) || DEFAULT_SETS, reps: Number(e.reps) || DEFAULT_REPS,
             photo: e.photo || "", done: 0,
           })) : [],
         };
       }
-
       function mapLog(r) {
         return {
           id: r.id, workoutId: r.workout_id, studentId: r.student_id,
@@ -880,7 +778,6 @@
 
       async function fetchAll() {
         if (!sb || state.mode !== "supabase") return;
-
         let sRes = await sb.from("students")
           .select("id,name,email,role,created_at,photo")
           .order("created_at", { ascending: false });
@@ -890,7 +787,6 @@
             .select("id,name,email,role,created_at")
             .order("created_at", { ascending: false });
         }
-
         const [wRes, lRes] = await Promise.all([
           sb.from("workouts").select("*").order("created_at", { ascending: false }),
           sb.from("logs").select("*").order("created_at", { ascending: false }).limit(LOGS_LIMIT),
@@ -899,7 +795,7 @@
         if (wRes.error) console.warn("fetch workouts:", wRes.error);
         if (lRes.error) console.warn("fetch logs:", lRes.error);
 
-        state.students = (sRes.data || []).map((r) => ({
+        state.students = (sRes.data || []).map(r => ({
           id: r.id, name: r.name, email: r.email,
           role: r.role || "aluno", created_at: r.created_at, photo: r.photo || "",
         }));
@@ -915,14 +811,10 @@
           }
           state.photos = merged;
         }
-
         if (state.user && state.user.role !== "admin") {
-          const me = state.students.find((s) => s.id === state.user.id);
+          const me = state.students.find(s => s.id === state.user.id);
           const photo = state.photos[state.user.id] || (me && me.photo) || state.user.photo || "";
-          if (photo && photo !== state.user.photo) {
-            state.user.photo = photo;
-            saveSession();
-          }
+          if (photo && photo !== state.user.photo) { state.user.photo = photo; saveSession(); }
         }
       }
 
@@ -939,9 +831,7 @@
           counts.set(key, (counts.get(key) || 0) + 1);
         }
         for (const w of state.workouts) {
-          for (const ex of w.exercises) {
-            ex.done = counts.get(w.id + "::" + ex.id) || 0;
-          }
+          for (const ex of w.exercises) ex.done = counts.get(w.id + "::" + ex.id) || 0;
         }
       }
 
@@ -949,13 +839,12 @@
         if (!sb || state.mode !== "supabase" || realtimeChannel) return;
         try {
           realtimeChannel = sb.channel("pulsefit-realtime")
-            .on("postgres_changes", { event: "*", schema: "public", table: "logs" }, () => refreshAndRender())
-            .on("postgres_changes", { event: "*", schema: "public", table: "workouts" }, () => refreshAndRender())
-            .on("postgres_changes", { event: "*", schema: "public", table: "students" }, () => refreshAndRender())
+            .on("postgres_changes", { event:"*", schema:"public", table:"logs" },     () => refreshAndRender())
+            .on("postgres_changes", { event:"*", schema:"public", table:"workouts" }, () => refreshAndRender())
+            .on("postgres_changes", { event:"*", schema:"public", table:"students" }, () => refreshAndRender())
             .subscribe();
         } catch (e) { console.warn("Realtime subscribe failed:", e); }
       }
-
       function startPolling() {
         if (pollTimer) return;
         pollTimer = setInterval(() => { if (state.user) refreshAndRender(); }, POLL_MS);
@@ -966,16 +855,15 @@
 
       /* ============ CONNECTION STATUS ============ */
       function setConn(ok, label) {
-        [document.getElementById("connDot"), document.getElementById("loginConnDot")].forEach((d) => {
+        [document.getElementById("connDot"), document.getElementById("loginConnDot")].forEach(d => {
           if (!d) return;
           d.style.background = ok ? "#a3e635" : "#f59e0b";
           d.style.animation = ok ? "pulse 1.8s infinite" : "none";
         });
-        [document.getElementById("connLabel"), document.getElementById("loginConnLabel")].forEach((l) => {
+        [document.getElementById("connLabel"), document.getElementById("loginConnLabel")].forEach(l => {
           if (l) l.textContent = label;
         });
       }
-
       async function checkConnection() {
         if (!sb) return false;
         try {
@@ -984,101 +872,53 @@
         } catch { return false; }
       }
 
-      /* ============ CLOUD SYNC ROBUSTO ============ */
-      /* Salva foto do aluno na nuvem via RPC (bypass RLS) com fallback direto.
-         Retorna { ok, via, error } */
+      /* ============ CLOUD SYNC ============ */
       async function saveStudentPhotoCloud(studentId, photo) {
         if (state.mode !== "supabase" || !sb) return { ok: true, skipped: true };
-
-        // Método 1: RPC (recomendado — bypassa RLS via SECURITY DEFINER)
         if (photoRpcAvailable !== false) {
           try {
-            const { error } = await sb.rpc("app_set_student_photo", {
-              p_student_id: studentId,
-              p_photo: photo,
-            });
-            if (!error) {
-              photoRpcAvailable = true;
-              return { ok: true, via: "rpc" };
-            }
-            // Se função não existe, marca para não tentar de novo
+            const { error } = await sb.rpc("app_set_student_photo", { p_student_id: studentId, p_photo: photo });
+            if (!error) { photoRpcAvailable = true; return { ok: true, via: "rpc" }; }
             const m = (error.message || "").toLowerCase();
             if (m.includes("could not find") || m.includes("does not exist") || error.code === "PGRST202") {
               photoRpcAvailable = false;
               console.warn("[Photo] RPC app_set_student_photo não existe. Rode o SQL de setup.");
-            } else {
-              console.warn("[Photo] RPC app_set_student_photo falhou:", error);
-            }
-          } catch (e) {
-            console.warn("[Photo] RPC exception:", e);
-          }
+            } else { console.warn("[Photo] RPC falhou:", error); }
+          } catch (e) { console.warn("[Photo] RPC exception:", e); }
         }
-
-        // Método 2: UPDATE direto (pode funcionar se RLS permitir)
         try {
           const { error } = await sb.from("students").update({ photo }).eq("id", studentId);
           if (!error) return { ok: true, via: "direct" };
           console.warn("[Photo] UPDATE direto falhou:", error);
-          // Se coluna não existe, dá dica clara
-          const m = (error.message || "").toLowerCase();
-          if (m.includes("column") && m.includes("photo")) {
-            toast("Coluna 'photo' não existe. Rode o SQL de setup no Supabase.", true, 7000);
-          }
           return { ok: false, error };
-        } catch (e) {
-          console.warn("[Photo] UPDATE exception:", e);
-          return { ok: false, error: e };
-        }
+        } catch (e) { console.warn("[Photo] UPDATE exception:", e); return { ok: false, error: e }; }
       }
 
-      /* Salva exercícios do treino na nuvem via RPC com fallback direto. */
       async function saveWorkoutExercisesCloud(workoutId, exercises) {
         if (state.mode !== "supabase" || !sb) return { ok: true, skipped: true };
-
-        // Método 1: RPC
         try {
-          const { error } = await sb.rpc("app_set_workout_exercises", {
-            p_workout_id: workoutId,
-            p_exercises: exercises,
-          });
+          const { error } = await sb.rpc("app_set_workout_exercises", { p_workout_id: workoutId, p_exercises: exercises });
           if (!error) return { ok: true, via: "rpc" };
-          const m = (error.message || "").toLowerCase();
-          if (m.includes("could not find") || m.includes("does not exist") || error.code === "PGRST202") {
-            console.warn("[Workout] RPC app_set_workout_exercises não existe. Rode o SQL de setup.");
-          } else {
-            console.warn("[Workout] RPC falhou:", error);
-          }
-        } catch (e) {
-          console.warn("[Workout] RPC exception:", e);
-        }
-
-        // Método 2: UPDATE direto
+          console.warn("[Workout] RPC falhou:", error);
+        } catch (e) { console.warn("[Workout] RPC exception:", e); }
         try {
           const { error } = await sb.from("workouts").update({ exercises }).eq("id", workoutId);
           if (!error) return { ok: true, via: "direct" };
-          console.warn("[Workout] UPDATE direto falhou:", error);
           return { ok: false, error };
-        } catch (e) {
-          console.warn("[Workout] UPDATE exception:", e);
-          return { ok: false, error: e };
-        }
+        } catch (e) { return { ok: false, error: e }; }
       }
 
       async function syncLocalPhotosToCloud() {
         if (state.mode !== "supabase" || !sb) return;
         const localPhotos = getLocalPhotos();
-        let synced = 0, failed = 0;
         for (const [key, photo] of Object.entries(localPhotos)) {
           if (key.startsWith("ex::")) continue;
-          const stu = state.students.find((s) => s.id === key);
+          const stu = state.students.find(s => s.id === key);
           if (stu && !stu.photo && photo) {
             const res = await saveStudentPhotoCloud(key, photo);
-            if (res.ok) { stu.photo = photo; synced++; }
-            else failed++;
+            if (res.ok) stu.photo = photo;
           }
         }
-        if (synced > 0) console.log(`[Sync] ${synced} foto(s) sincronizada(s) com a nuvem.`);
-        if (failed > 0) console.warn(`[Sync] ${failed} foto(s) não sincronizada(s).`);
       }
 
       /* ============ AUTH ============ */
@@ -1103,8 +943,7 @@
               if (user && user.id) {
                 state.user = {
                   id: user.id, name: user.name, email: user.email,
-                  role: user.role || "aluno",
-                  photo: user.photo || "",
+                  role: user.role || "aluno", photo: user.photo || "",
                 };
                 state.mode = "supabase";
                 state.photos = { ...getLocalPhotos() };
@@ -1124,20 +963,17 @@
           }
         }
 
+        // fallback: local mode
         const db = getLocal();
         if (email === LOCAL_ADMIN_EMAIL && pass === LOCAL_ADMIN_PASS) {
           state.user = { id: "admin", name: "Personal", email, role: "admin" };
           state.mode = "local"; state.photos = { ...getLocalPhotos() };
           saveSession(); reloadLocal(); recomputeDone(); enterApp(); return;
         }
-        const stu = (db.students || []).find(
-          (s) => (s.email || "").toLowerCase() === email && s.password === pass
-        );
+        const stu = (db.students || []).find(s =>
+          (s.email || "").toLowerCase() === email && s.password === pass);
         if (stu) {
-          state.user = {
-            id: stu.id, name: stu.name, email: stu.email,
-            role: "aluno", photo: stu.photo || "",
-          };
+          state.user = { id: stu.id, name: stu.name, email: stu.email, role: "aluno", photo: stu.photo || "" };
           state.mode = "local"; state.photos = { ...getLocalPhotos() };
           saveSession(); reloadLocal(); recomputeDone(); enterApp(); return;
         }
@@ -1155,8 +991,7 @@
         saveSession();
         document.getElementById("app")?.classList.add("hidden");
         document.getElementById("loginScreen")?.classList.remove("hidden");
-        const f = document.getElementById("loginForm");
-        if (f) f.reset();
+        document.getElementById("loginForm")?.reset();
       }
 
       /* ============ NAV / PAGES ============ */
@@ -1167,14 +1002,14 @@
 
         const mainNav = document.getElementById("mainNav");
         if (mainNav) {
-          mainNav.innerHTML = items.map((m) => `
+          mainNav.innerHTML = items.map(m => `
             <button class="navbtn ${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
               <span class="text-lg">${m.icon}</span><span>${m.label}</span>
             </button>`).join("");
         }
         const mobileNav = document.getElementById("mobileNav");
         if (mobileNav) {
-          mobileNav.innerHTML = items.map((m) => `
+          mobileNav.innerHTML = items.map(m => `
             <button class="${m.id === current ? "active" : ""}" onclick="showPage('${m.id}')">
               <span class="text-lg">${m.icon}</span><span>${m.short}</span>
             </button>`).join("");
@@ -1183,9 +1018,8 @@
 
       function showPage(id) {
         state.page = id;
-        document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
-        const el = document.getElementById(id);
-        if (el) el.classList.add("active");
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        document.getElementById(id)?.classList.add("active");
         const title = document.getElementById("pageTitle");
         if (title) title.textContent = TITLES[id] || "";
         renderNav();
@@ -1196,23 +1030,15 @@
         document.getElementById("loginScreen")?.classList.add("hidden");
         document.getElementById("app")?.classList.remove("hidden");
 
-        const userNameEl = document.getElementById("userName");
-        const userRoleEl = document.getElementById("userRole");
-        const topUserNameEl = document.getElementById("topUserName");
-        const topUserRoleEl = document.getElementById("topUserRole");
-        if (userNameEl) userNameEl.textContent = state.user.name || "—";
-        if (userRoleEl) userRoleEl.textContent = state.user.role === "admin" ? "Personal" : "Aluno";
-        if (topUserNameEl) topUserNameEl.textContent = state.user.name || "Pulse Fit";
-        if (topUserRoleEl) topUserRoleEl.textContent = state.user.role === "admin" ? "Área do personal" : "Área do aluno";
+        document.getElementById("userName").textContent   = state.user.name || "—";
+        document.getElementById("userRole").textContent   = state.user.role === "admin" ? "Personal" : "Aluno";
+        document.getElementById("topUserName").textContent = state.user.name || "Pulse Fit";
+        document.getElementById("topUserRole").textContent = state.user.role === "admin" ? "Área do personal" : "Área do aluno";
 
         const role = state.user.role === "admin" ? "admin" : "aluno";
-        const firstMenu = MENUS[role][0];
-        state.page = firstMenu.id;
-        showPage(firstMenu.id);
-
+        showPage(MENUS[role][0].id);
         updateOwnAvatar();
         renderAll();
-
         if (state.mode === "supabase" && sb) { subscribeRealtime(); startPolling(); }
         setConn(true, state.mode === "supabase" ? "Sincronizado na nuvem" : "Modo local");
       }
@@ -1225,7 +1051,7 @@
       }
 
       function renderStats() {
-        const students = state.students.filter((s) => s.role !== "admin");
+        const students = state.students.filter(s => s.role !== "admin");
         const elStudents = document.getElementById("statStudents");
         if (!elStudents) return;
         elStudents.textContent = students.length;
@@ -1233,19 +1059,19 @@
         document.getElementById("statDone").textContent = state.logs.filter(isDoneLog).length;
 
         const cutoff = Date.now() - 15 * 60 * 1000;
-        const live = new Set(state.logs.filter((l) => new Date(l.at).getTime() > cutoff).map((l) => l.studentId));
+        const live = new Set(state.logs.filter(l => new Date(l.at).getTime() > cutoff).map(l => l.studentId));
         document.getElementById("statLive").textContent = live.size;
       }
 
       function renderRecentStudents() {
         const el = document.getElementById("recentStudents");
         if (!el) return;
-        const list = state.students.filter((s) => s.role !== "admin").slice(0, 5);
+        const list = state.students.filter(s => s.role !== "admin").slice(0, 5);
         if (!list.length) {
           el.innerHTML = '<p class="muted text-sm py-5 text-center">Nenhum aluno cadastrado ainda.</p>';
           return;
         }
-        el.innerHTML = list.map((s) => `
+        el.innerHTML = list.map(s => `
           <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5">
             ${avatarHtml(s, "w-9 h-9", "text-xs")}
             <div class="min-w-0 flex-1">
@@ -1257,7 +1083,7 @@
       }
 
       function revealPass(id) {
-        const s = state.students.find((x) => x.id === id);
+        const s = state.students.find(x => x.id === id);
         if (!s || !s.password) { toast("Senha não disponível.", true); return; }
         toast("Senha de " + s.name + ": " + s.password, false, 8000);
       }
@@ -1266,12 +1092,12 @@
         const el = document.getElementById("studentList");
         if (!el) return;
         const q = (document.getElementById("studentSearch")?.value || "").toLowerCase();
-        const list = state.students.filter((s) => s.role !== "admin").filter((s) =>
+        const list = state.students.filter(s => s.role !== "admin").filter(s =>
           !q || (s.name || "").toLowerCase().includes(q) || (s.email || "").toLowerCase().includes(q)
         );
         if (!list.length) { el.innerHTML = '<p class="muted text-center py-8">Nenhum aluno encontrado.</p>'; return; }
-        el.innerHTML = list.map((s) => {
-          const count = state.workouts.filter((w) => w.studentId === s.id).length;
+        el.innerHTML = list.map(s => {
+          const count = state.workouts.filter(w => w.studentId === s.id).length;
           return `
             <div class="table-row flex flex-wrap items-center gap-3 py-3">
               ${avatarHtml(s, "w-10 h-10", "text-sm")}
@@ -1291,40 +1117,34 @@
       }
 
       function openWeek(studentId) {
-        const stu = state.students.find((s) => s.id === studentId);
+        const stu = state.students.find(s => s.id === studentId);
         if (!stu) { toast("Aluno não encontrado.", true); return; }
-        const myWorkouts = state.workouts.filter((w) => w.studentId === studentId);
-        const titleEl = document.getElementById("weekTitle");
-        const subEl = document.getElementById("weekSub");
-        const contentEl = document.getElementById("weekContent");
-        if (!titleEl || !contentEl) return;
-
-        titleEl.textContent = "Semana de " + (stu.name || "aluno");
-        subEl.textContent = myWorkouts.length
+        const myWorkouts = state.workouts.filter(w => w.studentId === studentId);
+        document.getElementById("weekTitle").textContent = "Semana de " + (stu.name || "aluno");
+        document.getElementById("weekSub").textContent = myWorkouts.length
           ? myWorkouts.length + " ficha(s) distribuídas na semana"
           : "Nenhuma ficha cadastrada";
+        const contentEl = document.getElementById("weekContent");
 
         if (!myWorkouts.length) {
           contentEl.innerHTML = '<p class="muted text-center py-10">Nenhuma ficha cadastrada para este aluno.</p>';
           openModal("weekModal"); return;
         }
-
         const today = todayId();
-        const totalSets = myWorkouts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + Number(e.sets || 0), 0), 0);
-        const doneSets = myWorkouts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + doneOf(e), 0), 0);
-        const pctAll = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+        const totalSets = myWorkouts.reduce((a,w) => a + w.exercises.reduce((b,e) => b + Number(e.sets||0), 0), 0);
+        const doneSets  = myWorkouts.reduce((a,w) => a + w.exercises.reduce((b,e) => b + doneOf(e), 0), 0);
+        const pctAll = totalSets ? Math.round((doneSets/totalSets)*100) : 0;
 
         const summary = `
           <div class="glass rounded-2xl p-4 mb-4">
             <div class="flex justify-between items-center text-xs muted mb-2 gap-2 flex-wrap">
-              <span>Progresso geral da semana</span>
-              <span>${doneSets}/${totalSets} séries · ${pctAll}%</span>
+              <span>Progresso geral da semana</span><span>${doneSets}/${totalSets} séries · ${pctAll}%</span>
             </div>
             <div class="progress"><span style="width:${pctAll}%"></span></div>
           </div>`;
 
-        const daysHtml = DAYS.map((d) => {
-          const dayWorkouts = myWorkouts.filter((w) => w.day === d.id);
+        const daysHtml = DAYS.map(d => {
+          const dayWorkouts = myWorkouts.filter(w => w.day === d.id);
           const isToday = d.id === today;
           const base = isToday ? "bg-lime-300/10 border border-lime-300/30" : "bg-white/5 border border-white/10";
           if (!dayWorkouts.length) {
@@ -1335,11 +1155,11 @@
               </div>
             </div>`;
           }
-          const cards = dayWorkouts.map((w) => {
-            const tSets = w.exercises.reduce((a, e) => a + Number(e.sets || 0), 0);
-            const dSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
-            const pct = tSets ? Math.round((dSets / tSets) * 100) : 0;
-            const exs = w.exercises.map((ex) => {
+          const cards = dayWorkouts.map(w => {
+            const tSets = w.exercises.reduce((a,e) => a + Number(e.sets||0), 0);
+            const dSets = w.exercises.reduce((a,e) => a + doneOf(e), 0);
+            const pct = tSets ? Math.round((dSets/tSets)*100) : 0;
+            const exs = w.exercises.map(ex => {
               const done = doneOf(ex);
               const sets = Number(ex.sets || 0);
               const full = done >= sets;
@@ -1375,7 +1195,6 @@
             ${cards}
           </div>`;
         }).join("");
-
         contentEl.innerHTML = summary + daysHtml;
         openModal("weekModal");
       }
@@ -1384,11 +1203,11 @@
         const el = document.getElementById("workoutList");
         if (!el) return;
         if (!state.workouts.length) { el.innerHTML = '<p class="muted">Nenhuma ficha criada.</p>'; return; }
-        el.innerHTML = state.workouts.map((w) => {
-          const stu = state.students.find((s) => s.id === w.studentId);
-          const totalSets = w.exercises.reduce((a, e) => a + Number(e.sets || 0), 0);
-          const doneSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
-          const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+        el.innerHTML = state.workouts.map(w => {
+          const stu = state.students.find(s => s.id === w.studentId);
+          const totalSets = w.exercises.reduce((a,e) => a + Number(e.sets||0), 0);
+          const doneSets  = w.exercises.reduce((a,e) => a + doneOf(e), 0);
+          const pct = totalSets ? Math.round((doneSets/totalSets)*100) : 0;
           return `<div class="glass rounded-2xl p-4">
             <div class="flex justify-between items-start gap-2">
               <div class="min-w-0">
@@ -1411,20 +1230,20 @@
 
       function renderLive() {
         const sel = document.getElementById("liveFilter");
-        const el = document.getElementById("liveList");
+        const el  = document.getElementById("liveList");
         if (!sel || !el) return;
         const current = sel.value || "all";
-        const students = state.students.filter((s) => s.role !== "admin");
+        const students = state.students.filter(s => s.role !== "admin");
         sel.innerHTML = '<option value="all">Todos os alunos</option>' +
-          students.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
-        sel.value = students.some((s) => s.id === current) ? current : "all";
+          students.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+        sel.value = students.some(s => s.id === current) ? current : "all";
         const filter = sel.value;
 
-        const logs = state.logs.filter((l) => filter === "all" || l.studentId === filter).slice(0, 50);
+        const logs = state.logs.filter(l => filter === "all" || l.studentId === filter).slice(0, 50);
         if (!logs.length) { el.innerHTML = '<p class="muted text-center py-8">Ainda não há atividades.</p>'; return; }
-        el.innerHTML = logs.map((l) => {
-          const stu = state.students.find((s) => s.id === l.studentId);
-          const w = state.workouts.find((x) => x.id === l.workoutId);
+        el.innerHTML = logs.map(l => {
+          const stu = state.students.find(s => s.id === l.studentId);
+          const w = state.workouts.find(x => x.id === l.workoutId);
           const when = new Date(l.at);
           return `<div class="glass rounded-xl p-4 flex items-center gap-3">
             ${stu ? avatarHtml(stu, "w-9 h-9", "text-xs") : '<div class="avatar-wrap w-9 h-9 bg-lime-300/20 text-lime-300 text-xs font-bold">?</div>'}
@@ -1446,10 +1265,10 @@
 
       function renderStudentArea() {
         if (!state.user || state.user.role === "admin") return;
-        const myWorkouts = state.workouts.filter((w) => w.studentId === state.user.id);
-        const totalSets = myWorkouts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + Number(e.sets || 0), 0), 0);
-        const doneSets = myWorkouts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + doneOf(e), 0), 0);
-        const totalEx = myWorkouts.reduce((a, w) => a + w.exercises.length, 0);
+        const myWorkouts = state.workouts.filter(w => w.studentId === state.user.id);
+        const totalSets = myWorkouts.reduce((a,w) => a + w.exercises.reduce((b,e) => b + Number(e.sets||0), 0), 0);
+        const doneSets  = myWorkouts.reduce((a,w) => a + w.exercises.reduce((b,e) => b + doneOf(e), 0), 0);
+        const totalEx   = myWorkouts.reduce((a,w) => a + w.exercises.length, 0);
 
         const selfAvatar = document.getElementById("studentSelfAvatar");
         if (selfAvatar) {
@@ -1457,28 +1276,23 @@
           if (photo) selfAvatar.innerHTML = `<img src="${photo}" alt="" />`;
           else selfAvatar.textContent = initials(state.user.name);
         }
-
         const greeting = document.getElementById("greeting");
         if (greeting) greeting.textContent = "Olá, " + String(state.user.name || "").split(" ")[0] + "! 👋";
-
         const sub = document.getElementById("greetingSub");
         if (sub) {
           if (!myWorkouts.length) sub.textContent = "Ainda não há fichas. Fale com seu personal.";
           else if (state.dayFilter) sub.textContent = "Mostrando " + dayLabel(state.dayFilter) + ". Toque no dia novamente para ver a semana toda.";
           else sub.textContent = "Você tem " + myWorkouts.length + " ficha(s) esta semana. Bora treinar!";
         }
-        const sw = document.getElementById("stuStatWorkouts");
-        const ss = document.getElementById("stuStatSets");
-        const se = document.getElementById("stuStatEx");
-        if (sw) sw.textContent = myWorkouts.length;
-        if (ss) ss.textContent = doneSets + "/" + totalSets;
-        if (se) se.textContent = totalEx;
+        document.getElementById("stuStatWorkouts").textContent = myWorkouts.length;
+        document.getElementById("stuStatSets").textContent = doneSets + "/" + totalSets;
+        document.getElementById("stuStatEx").textContent = totalEx;
 
         const today = todayId();
         const dayStrip = document.getElementById("dayStrip");
         if (dayStrip) {
-          dayStrip.innerHTML = DAYS.map((d) => {
-            const count = myWorkouts.filter((w) => w.day === d.id).length;
+          dayStrip.innerHTML = DAYS.map(d => {
+            const count = myWorkouts.filter(w => w.day === d.id).length;
             const isToday = d.id === today;
             const isActive = state.dayFilter === d.id;
             const classes = isActive
@@ -1494,21 +1308,21 @@
 
         const el = document.getElementById("studentWorkoutList");
         if (!el) return;
-        const visible = state.dayFilter ? myWorkouts.filter((w) => w.day === state.dayFilter) : myWorkouts;
+        const visible = state.dayFilter ? myWorkouts.filter(w => w.day === state.dayFilter) : myWorkouts;
         if (!visible.length) {
           el.innerHTML = state.dayFilter
             ? '<p class="muted">Nenhuma ficha para ' + esc(dayLabel(state.dayFilter)) + ".</p>"
             : '<p class="muted">Nenhuma ficha disponível.</p>';
           return;
         }
-        const sorted = [...visible].sort((a, b) => (a.day === today ? -1 : 0) - (b.day === today ? -1 : 0));
-        el.innerHTML = sorted.map((w) => renderStudentWorkoutCard(w)).join("");
+        const sorted = [...visible].sort((a,b) => (a.day === today ? -1 : 0) - (b.day === today ? -1 : 0));
+        el.innerHTML = sorted.map(w => renderStudentWorkoutCard(w)).join("");
       }
 
       function renderStudentWorkoutCard(w) {
-        const totalSets = w.exercises.reduce((a, e) => a + Number(e.sets || 0), 0);
-        const doneSets = w.exercises.reduce((a, e) => a + doneOf(e), 0);
-        const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+        const totalSets = w.exercises.reduce((a,e) => a + Number(e.sets||0), 0);
+        const doneSets  = w.exercises.reduce((a,e) => a + doneOf(e), 0);
+        const pct = totalSets ? Math.round((doneSets/totalSets)*100) : 0;
         return `<div class="glass rounded-2xl p-4">
           <div class="flex justify-between items-start gap-2">
             <div class="min-w-0">
@@ -1520,7 +1334,7 @@
           <div class="progress mt-3"><span style="width:${pct}%"></span></div>
           <div class="flex justify-between text-xs muted mt-1"><span>${doneSets}/${totalSets} séries</span><span>${pct}%</span></div>
           <div class="mt-3 space-y-2">
-            ${w.exercises.map((ex) => renderStudentExercise(w, ex)).join("")}
+            ${w.exercises.map(ex => renderStudentExercise(w, ex)).join("")}
           </div>
         </div>`;
       }
@@ -1550,7 +1364,7 @@
           <div class="min-w-0 flex-1">
             <div class="text-sm font-semibold truncate">${esc(ex.name)}</div>
             <div class="text-[11px] muted truncate">${ex.group ? esc(ex.group) + " · " : ""}${sets} × ${ex.reps}</div>
-            <div class="progress mt-1" style="height:5px"><span style="width:${sets ? (done / sets) * 100 : 0}%"></span></div>
+            <div class="progress mt-1" style="height:5px"><span style="width:${sets ? (done/sets)*100 : 0}%"></span></div>
             <div class="text-[10px] muted mt-1">${done}/${sets} séries</div>
           </div>
           <div class="flex flex-col gap-1 shrink-0">
@@ -1564,10 +1378,10 @@
         if (!state.user || state.user.role === "admin") return;
         const el = document.getElementById("studentHistory");
         if (!el) return;
-        const logs = state.logs.filter((l) => l.studentId === state.user.id);
+        const logs = state.logs.filter(l => l.studentId === state.user.id);
         if (!logs.length) { el.innerHTML = '<p class="muted text-center py-8">Nenhum registro ainda.</p>'; return; }
-        el.innerHTML = logs.map((l) => {
-          const w = state.workouts.find((x) => x.id === l.workoutId);
+        el.innerHTML = logs.map(l => {
+          const w = state.workouts.find(x => x.id === l.workoutId);
           return `<div class="glass rounded-xl p-3 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
             <div class="text-xs muted w-full sm:w-32 shrink-0">${new Date(l.at).toLocaleString("pt-BR")}</div>
             <div class="min-w-0 flex-1 text-sm"><b>${esc(l.exerciseName)}</b> · série ${l.setNumber}${w ? " · " + esc(w.name) : ""}</div>
@@ -1575,11 +1389,12 @@
         }).join("");
       }
 
-      /* ============ AVATAR DO USUÁRIO LOGADO ============ */
+      /* ============ AVATAR ============ */
       function updateOwnAvatar() {
         if (!state.user) return;
         const photo = state.user.role === "admin" ? "" : getPhoto(state.user.id);
-        [document.getElementById("avatar"), document.getElementById("topAvatar")].forEach((el) => {
+        ["avatar","topAvatar"].forEach(id => {
+          const el = document.getElementById(id);
           if (!el) return;
           if (photo) el.innerHTML = `<img src="${photo}" alt="" />`;
           else el.textContent = initials(state.user.name);
@@ -1595,85 +1410,63 @@
         if (photo) el.innerHTML = `<img src="${photo}" alt="" />`;
         else el.textContent = initials(name || "?");
       }
-
       function pickModalPhoto(input) {
         const file = input.files && input.files[0];
         if (!file) return;
-        compressImage(file, AVATAR_MAX_SIDE, AVATAR_QUALITY, (dataUrl) => {
-          state.draftStudentPhoto = dataUrl;
-          renderModalPhotoPreview();
+        compressImage(file, AVATAR_MAX_SIDE, AVATAR_QUALITY, dataUrl => {
+          state.draftStudentPhoto = dataUrl; renderModalPhotoPreview();
         }, () => { input.value = ""; });
       }
-
       function removeModalPhoto() {
-        state.draftStudentPhoto = "";
-        renderModalPhotoPreview();
+        state.draftStudentPhoto = ""; renderModalPhotoPreview();
       }
 
-      /* ============ FOTO: PRÓPRIA DO ALUNO ============ */
+      /* ============ FOTO: PRÓPRIA ============ */
       function pickSelfPhoto(input) {
         const file = input.files && input.files[0];
         if (!file) return;
-        compressImage(file, AVATAR_MAX_SIDE, AVATAR_QUALITY, (dataUrl) => {
-          if (state.user && state.user.role !== "admin") {
-            saveProfilePhoto(state.user.id, dataUrl);
-          }
+        compressImage(file, AVATAR_MAX_SIDE, AVATAR_QUALITY, dataUrl => {
+          if (state.user && state.user.role !== "admin") saveProfilePhoto(state.user.id, dataUrl);
         }, () => { input.value = ""; });
       }
 
-      /* Salva foto de perfil — UI otimista + RPC cloud sync */
       async function saveProfilePhoto(studentId, dataUrl) {
         savingPhotoCount++;
         try {
-          // 1) Persistência local (sempre funciona)
           state.photos[studentId] = dataUrl;
-          const lp = getLocalPhotos();
-          lp[studentId] = dataUrl;
+          const lp = getLocalPhotos(); lp[studentId] = dataUrl;
           const savedLocally = setLocalPhotos(lp);
-
-          const s = state.students.find((x) => x.id === studentId);
+          const s = state.students.find(x => x.id === studentId);
           if (s) s.photo = dataUrl;
-
           if (state.user && state.user.id === studentId) {
-            state.user.photo = dataUrl;
-            saveSession();
+            state.user.photo = dataUrl; saveSession();
           }
+          updateOwnAvatar(); renderAll();
 
-          // 2) UI IMEDIATA
-          updateOwnAvatar();
-          renderAll();
-
-          // 3) Sincronização com a nuvem (RPC + fallback)
           let remoteRes = { ok: true, skipped: true };
           if (state.mode === "supabase" && sb) {
             remoteRes = await saveStudentPhotoCloud(studentId, dataUrl);
-            // Se falhou, tenta mais 1x após 800ms
             if (!remoteRes.ok) {
-              await new Promise((r) => setTimeout(r, 800));
+              await new Promise(r => setTimeout(r, 800));
               remoteRes = await saveStudentPhotoCloud(studentId, dataUrl);
             }
           }
-
-          // 4) Feedback
-          if (!savedLocally) {
-            toast("Armazenamento local cheio. A foto pode não persistir.", true, 5000);
-          } else if (state.mode === "supabase" && sb && !remoteRes.ok) {
+          if (!savedLocally) toast("Armazenamento local cheio. A foto pode não persistir.", true, 5000);
+          else if (state.mode === "supabase" && sb && !remoteRes.ok) {
             const errMsg = remoteRes.error?.message || remoteRes.error?.code || "desconhecido";
             console.error("[Photo] Falha persistente no cloud:", remoteRes.error);
             toast(`Foto salva localmente. Nuvem falhou: ${errMsg}`, true, 6000);
           } else {
             toast("Foto de perfil atualizada! 📸");
           }
-        } finally {
-          savingPhotoCount--;
-        }
+        } finally { savingPhotoCount--; }
       }
 
-      /* ============ FOTO DE EXERCÍCIO (ALUNO) ============ */
+      /* ============ FOTO DE EXERCÍCIO ============ */
       function pickStudentExercisePhoto(workoutId, exerciseId, input) {
         const file = input.files && input.files[0];
         if (!file) return;
-        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, async (dataUrl) => {
+        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, async dataUrl => {
           await saveStudentExercisePhoto(workoutId, exerciseId, dataUrl);
         }, () => { input.value = ""; });
       }
@@ -1681,17 +1474,15 @@
       async function saveStudentExercisePhoto(workoutId, exerciseId, dataUrl) {
         const key = exercisePhotoKey(workoutId, exerciseId);
         state.photos[key] = dataUrl;
-        const lp = getLocalPhotos();
-        lp[key] = dataUrl;
+        const lp = getLocalPhotos(); lp[key] = dataUrl;
         const savedLocally = setLocalPhotos(lp);
-
         renderAll();
 
         let remoteRes = { ok: true, skipped: true };
         if (state.mode === "supabase" && sb) {
-          const w = state.workouts.find((x) => x.id === workoutId);
+          const w = state.workouts.find(x => x.id === workoutId);
           if (w) {
-            const exercisesToSave = w.exercises.map((e) => ({
+            const exercisesToSave = w.exercises.map(e => ({
               id: e.id, name: e.name, group: e.group || "",
               sets: Number(e.sets) || DEFAULT_SETS,
               reps: Number(e.reps) || DEFAULT_REPS,
@@ -1700,16 +1491,12 @@
             remoteRes = await saveWorkoutExercisesCloud(workoutId, exercisesToSave);
           }
         }
-
-        if (!savedLocally) {
-          toast("Armazenamento cheio. Foto só nesta sessão.", true, 5000);
-        } else if (!remoteRes.ok && !remoteRes.skipped) {
+        if (!savedLocally) toast("Armazenamento cheio. Foto só nesta sessão.", true, 5000);
+        else if (!remoteRes.ok && !remoteRes.skipped) {
           const errMsg = remoteRes.error?.message || remoteRes.error?.code || "desconhecido";
           console.error("[WorkoutPhoto] Falha no cloud:", remoteRes.error);
           toast(`Foto local OK. Nuvem falhou: ${errMsg}`, true, 6000);
-        } else {
-          toast("Foto do exercício atualizada! 📸");
-        }
+        } else toast("Foto do exercício atualizada! 📸");
       }
 
       /* ============ STUDENT MODAL ============ */
@@ -1731,7 +1518,7 @@
         }
 
         if (editId) {
-          const s = state.students.find((x) => x.id === editId);
+          const s = state.students.find(x => x.id === editId);
           if (!s) return;
           title.textContent = "Editar aluno";
           sub.textContent = "Atualize os dados do aluno.";
@@ -1798,48 +1585,39 @@
             }
             await refreshAndRender();
             if (!finalId) {
-              const newStu = state.students.find((s) => (s.email || "").toLowerCase() === email);
+              const newStu = state.students.find(s => (s.email || "").toLowerCase() === email);
               if (newStu) finalId = newStu.id;
             }
           } else {
             const db = getLocal();
             if (id) {
-              const s = db.students.find((x) => x.id === id);
+              const s = db.students.find(x => x.id === id);
               if (s) { s.name = name; s.email = email; if (pass) s.password = pass; }
               finalId = id;
             } else {
-              if (db.students.some((s) => (s.email || "").toLowerCase() === email)) throw new Error("E-mail já cadastrado.");
+              if (db.students.some(s => (s.email || "").toLowerCase() === email)) throw new Error("E-mail já cadastrado.");
               finalId = uid();
               db.students.push({ id: finalId, name, email, password: pass, role: "aluno", created_at: new Date().toISOString() });
             }
             setLocal(db); reloadLocal(); recomputeDone();
           }
 
-          // Foto: sempre salva localmente + tenta cloud via RPC
           if (finalId) {
             if (photo) {
               state.photos[finalId] = photo;
               const lp = getLocalPhotos(); lp[finalId] = photo; setLocalPhotos(lp);
-              const stu = state.students.find((x) => x.id === finalId);
+              const stu = state.students.find(x => x.id === finalId);
               if (stu) stu.photo = photo;
-              if (state.user && state.user.id === finalId) {
-                state.user.photo = photo;
-                saveSession();
-              }
-              if (state.mode === "supabase" && sb) {
-                await saveStudentPhotoCloud(finalId, photo);
-              }
+              if (state.user && state.user.id === finalId) { state.user.photo = photo; saveSession(); }
+              if (state.mode === "supabase" && sb) await saveStudentPhotoCloud(finalId, photo);
             } else if (id) {
               delete state.photos[finalId];
               const lp = getLocalPhotos(); delete lp[finalId]; setLocalPhotos(lp);
-              const stu = state.students.find((x) => x.id === finalId);
+              const stu = state.students.find(x => x.id === finalId);
               if (stu) stu.photo = "";
-              if (state.mode === "supabase" && sb) {
-                await saveStudentPhotoCloud(finalId, "");
-              }
+              if (state.mode === "supabase" && sb) await saveStudentPhotoCloud(finalId, "");
             }
           }
-
           renderAll();
           closeModal("studentModal");
           toast(id ? "Aluno atualizado!" : "Aluno cadastrado! 🎉");
@@ -1851,7 +1629,7 @@
       }
 
       async function deleteStudent(id) {
-        const s = state.students.find((x) => x.id === id);
+        const s = state.students.find(x => x.id === id);
         if (!s) return;
         if (!confirm("Excluir " + s.name + "? Todas as fichas e registros serão removidos.")) return;
         try {
@@ -1861,9 +1639,9 @@
             await refreshAndRender();
           } else {
             const db = getLocal();
-            db.students = db.students.filter((x) => x.id !== id);
-            db.workouts = db.workouts.filter((w) => w.studentId !== id);
-            db.logs = db.logs.filter((l) => l.studentId !== id);
+            db.students = db.students.filter(x => x.id !== id);
+            db.workouts = db.workouts.filter(w => w.studentId !== id);
+            db.logs = db.logs.filter(l => l.studentId !== id);
             setLocal(db); reloadLocal(); recomputeDone(); renderAll();
           }
           delete state.photos[id];
@@ -1879,21 +1657,21 @@
         const exSel = document.getElementById("catalogExSelect");
         const groupSel = document.getElementById("customExGroup");
 
-        const students = state.students.filter((s) => s.role !== "admin");
+        const students = state.students.filter(s => s.role !== "admin");
         studentSel.innerHTML = '<option value="">Selecione…</option>' +
-          students.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
-        daySel.innerHTML = DAYS.map((d) => `<option value="${d.id}">${d.label}</option>`).join("");
+          students.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+        daySel.innerHTML = DAYS.map(d => `<option value="${d.id}">${d.label}</option>`).join("");
         exSel.innerHTML = Object.entries(EXERCISES).map(([g, arr]) =>
-          arr.map((n) => `<option value="${esc(g)}||${esc(n)}">${esc(n)} — ${esc(g)}</option>`).join("")
+          arr.map(n => `<option value="${esc(g)}||${esc(n)}">${esc(n)} — ${esc(g)}</option>`).join("")
         ).join("");
         groupSel.innerHTML = '<option value="Personalizado">Personalizado</option>' +
-          Object.keys(EXERCISES).map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+          Object.keys(EXERCISES).map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
 
         if (editId) {
-          const w = state.workouts.find((x) => x.id === editId);
+          const w = state.workouts.find(x => x.id === editId);
           if (!w) return;
           state.editingWorkoutId = w.id;
-          state.draftExercises = w.exercises.map((e) => ({ ...e }));
+          state.draftExercises = w.exercises.map(e => ({ ...e }));
           studentSel.value = w.studentId;
           daySel.value = w.day;
           document.getElementById("trainerName").value = w.trainer || "";
@@ -1916,7 +1694,7 @@
         if (!val) return;
         const parts = val.split("||");
         const group = parts[0] || "Personalizado";
-        const name = parts[1] || val;
+        const name  = parts[1] || val;
         state.draftExercises.push({ id: uid(), name, group, sets: DEFAULT_SETS, reps: DEFAULT_REPS, photo: "" });
         renderSelectedExercises();
       }
@@ -1965,19 +1743,23 @@
 
       function updateDraftSets(i, el) {
         const n = Math.max(MIN_SETS, Math.min(MAX_SETS, parseInt(el.value) || DEFAULT_SETS));
-        state.draftExercises[i].sets = n; el.value = n;
+        state.draftExercises[i].sets = n;
+        el.value = n;
       }
       function updateDraftReps(i, el) {
         const n = Math.max(MIN_REPS, Math.min(MAX_REPS, parseInt(el.value) || DEFAULT_REPS));
-        state.draftExercises[i].reps = n; el.value = n;
+        state.draftExercises[i].reps = n;
+        el.value = n;
       }
-      function removeDraftExercise(i) { state.draftExercises.splice(i, 1); renderSelectedExercises(); }
-
-      function pickPhoto(index, input) {
+      function removeDraftExercise(i) {
+        state.draftExercises.splice(i, 1);
+        renderSelectedExercises();
+      }
+      function pickPhoto(i, input) {
         const file = input.files && input.files[0];
         if (!file) return;
-        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, (dataUrl) => {
-          state.draftExercises[index].photo = dataUrl;
+        compressImage(file, PHOTO_MAX_SIDE, PHOTO_QUALITY, dataUrl => {
+          state.draftExercises[i].photo = dataUrl;
           renderSelectedExercises();
         }, () => { input.value = ""; });
       }
@@ -1990,40 +1772,55 @@
         const trainer = document.getElementById("trainerName").value.trim();
         const name = document.getElementById("workoutName").value.trim();
 
-        if (!studentId || !day || !trainer || !name) { toast("Preencha todos os campos obrigatórios.", true); return; }
-        if (!state.draftExercises.length) { toast("Adicione pelo menos um exercício.", true); return; }
+        if (!studentId || !day || !trainer || !name) {
+          toast("Preencha todos os campos obrigatórios.", true);
+          return;
+        }
+        if (!state.draftExercises.length) {
+          toast("Adicione ao menos um exercício.", true);
+          return;
+        }
 
-        const exercises = state.draftExercises.map((ex) => ({
-          id: ex.id || uid(), name: ex.name, group: ex.group || "",
-          sets: Number(ex.sets) || DEFAULT_SETS, reps: Number(ex.reps) || DEFAULT_REPS,
-          photo: ex.photo || "",
-        }));
-
-        const wasEdit = !!state.editingWorkoutId;
         btn.disabled = true; btn.textContent = "Salvando…";
         try {
+          const exercises = state.draftExercises.map(ex => ({
+            id: ex.id, name: ex.name, group: ex.group || "",
+            sets: Number(ex.sets) || DEFAULT_SETS,
+            reps: Number(ex.reps) || DEFAULT_REPS,
+            photo: ex.photo || "",
+          }));
+
           if (state.mode === "supabase" && sb) {
-            if (wasEdit) {
-              const { error } = await sb.from("workouts").update({ day, trainer, name, exercises }).eq("id", state.editingWorkoutId);
+            if (state.editingWorkoutId) {
+              const { error } = await sb.from("workouts")
+                .update({ student_id: studentId, day, trainer, name, exercises })
+                .eq("id", state.editingWorkoutId);
               if (error) throw error;
             } else {
-              const { error } = await sb.from("workouts").insert({ student_id: studentId, day, trainer, name, exercises });
+              const { error } = await sb.from("workouts")
+                .insert({ student_id: studentId, day, trainer, name, exercises });
               if (error) throw error;
             }
             await refreshAndRender();
           } else {
             const db = getLocal();
-            if (wasEdit) {
-              const w = db.workouts.find((x) => x.id === state.editingWorkoutId);
-              if (w) { w.day = day; w.trainer = trainer; w.name = name; w.exercises = exercises; }
+            if (state.editingWorkoutId) {
+              const w = db.workouts.find(x => x.id === state.editingWorkoutId);
+              if (w) { w.studentId = studentId; w.day = day; w.trainer = trainer; w.name = name; w.exercises = exercises; }
             } else {
-              db.workouts.push({ id: uid(), studentId, day, trainer, name, exercises, created_at: new Date().toISOString() });
+              db.workouts.push({
+                id: uid(), studentId, day, trainer, name, exercises,
+                created_at: new Date().toISOString(),
+              });
             }
-            setLocal(db); reloadLocal(); recomputeDone(); renderAll();
+            setLocal(db); reloadLocal(); recomputeDone();
           }
+
+          renderAll();
           closeModal("workoutModal");
-          toast(wasEdit ? "Ficha atualizada!" : "Ficha criada! 📋");
+          toast(state.editingWorkoutId ? "Ficha atualizada!" : "Ficha criada! 🎉");
           state.editingWorkoutId = null;
+          state.draftExercises = [];
         } catch (err) {
           toast("Erro: " + (err.message || err), true);
         } finally {
@@ -2032,9 +1829,9 @@
       }
 
       async function deleteWorkout(id) {
-        const w = state.workouts.find((x) => x.id === id);
+        const w = state.workouts.find(x => x.id === id);
         if (!w) return;
-        if (!confirm('Excluir a ficha "' + w.name + '"?')) return;
+        if (!confirm("Excluir a ficha '" + w.name + "'?")) return;
         try {
           if (state.mode === "supabase" && sb) {
             const { error } = await sb.from("workouts").delete().eq("id", id);
@@ -2042,153 +1839,166 @@
             await refreshAndRender();
           } else {
             const db = getLocal();
-            db.workouts = db.workouts.filter((x) => x.id !== id);
-            db.logs = db.logs.filter((l) => l.workoutId !== id);
+            db.workouts = db.workouts.filter(x => x.id !== id);
+            db.logs = db.logs.filter(l => l.workoutId !== id);
             setLocal(db); reloadLocal(); recomputeDone(); renderAll();
           }
           toast("Ficha excluída.");
         } catch (e) { toast("Erro: " + e.message, true); }
       }
 
-      /* ============ DETAIL / PHOTO ============ */
       function openDetail(workoutId) {
-        const w = state.workouts.find((x) => x.id === workoutId);
+        const w = state.workouts.find(x => x.id === workoutId);
         if (!w) return;
-        const stu = state.students.find((s) => s.id === w.studentId);
+        const stu = state.students.find(s => s.id === w.studentId);
         document.getElementById("detailTitle").textContent = w.name;
-        document.getElementById("detailSub").textContent =
-          (stu?.name || "Aluno") + " · " + dayLabel(w.day) + " · " + (w.trainer || "Personal");
-
+        document.getElementById("detailSub").textContent = (stu?.name || "Aluno") + " · " + dayLabel(w.day);
         const content = document.getElementById("detailContent");
-        if (!w.exercises.length) { content.innerHTML = '<p class="muted">Sem exercícios.</p>'; openModal("detailModal"); return; }
-        content.innerHTML = w.exercises.map((ex) => {
+
+        const exsHtml = w.exercises.map(ex => {
           const done = doneOf(ex);
           const sets = Number(ex.sets || 0);
-          const photo = ex.photo;
-          const photoHtml = photo
-            ? `<button class="thumb-btn" onclick="openPhotoByKey('${w.id}','${ex.id}')"><img class="ex-thumb" src="${photo}" style="width:60px;height:60px" /></button>`
-            : '<div class="ex-thumb-empty" style="width:60px;height:60px">🏋️</div>';
+          const photo = getExercisePhoto(w.id, ex.id, ex.photo);
           return `<div class="rounded-xl bg-white/5 p-3 flex items-center gap-3 mb-2">
-            ${photoHtml}
+            ${photo ? `<img class="ex-thumb" src="${photo}" style="width:56px;height:56px" />` : `<div class="ex-thumb-empty" style="width:56px;height:56px">🏋️</div>`}
             <div class="min-w-0 flex-1">
               <div class="font-semibold truncate">${esc(ex.name)}</div>
-              <div class="text-xs muted">${esc(ex.group || "")} · ${sets} × ${ex.reps} · feito: ${done}/${sets}</div>
+              <div class="text-xs muted">${ex.group ? esc(ex.group) + " · " : ""}${sets} × ${ex.reps}</div>
+              <div class="text-[11px] text-lime-300">${done}/${sets} séries feitas</div>
             </div>
           </div>`;
         }).join("");
+
+        content.innerHTML = `<p class="text-xs muted mb-3">Personal: ${esc(w.trainer || "—")}</p>` + exsHtml;
         openModal("detailModal");
       }
 
-      function openPhotoByKey(wid, eid) {
-        const w = state.workouts.find((x) => x.id === wid);
-        const ex = w?.exercises.find((e) => e.id === eid);
-        if (!ex) return;
-        const photo = getExercisePhoto(wid, eid, ex.photo);
-        if (!photo) { toast("Nenhuma foto disponível.", true); return; }
-        document.getElementById("photoModalCaption").textContent = ex.name;
-        document.getElementById("photoModalImg").innerHTML =
-          '<img src="' + photo + '" style="max-width:100%;border-radius:14px" />';
-        openModal("photoModal");
-      }
-
-      /* ============ REGISTER / UNDO SET ============ */
+      /* ============ REGISTRAR/DESFAZER SÉRIE ============ */
       async function registerSet(workoutId, exerciseId) {
-        const w = state.workouts.find((x) => x.id === workoutId);
-        const ex = w?.exercises.find((e) => e.id === exerciseId);
-        if (!ex || !canRegister(ex)) return;
-        if (!state.user) return;
+        const w = state.workouts.find(x => x.id === workoutId);
+        if (!w) return;
+        const ex = w.exercises.find(e => e.id === exerciseId);
+        if (!ex) return;
+        if (!canRegister(ex)) { toast("Todas as séries já foram feitas.", true); return; }
 
-        const log = {
-          id: uid(), workoutId, studentId: state.user.id,
-          exerciseId, exerciseName: ex.name,
-          setNumber: doneOf(ex) + 1, status: "done",
-          at: new Date().toISOString(),
-        };
-
+        const nextSet = doneOf(ex) + 1;
         try {
           if (state.mode === "supabase" && sb) {
-            const { data, error } = await sb.from("logs").insert({
+            const { error } = await sb.from("logs").insert({
               workout_id: workoutId,
               student_id: state.user.id,
               exercise_id: exerciseId,
               exercise_name: ex.name,
-              set_number: log.setNumber,
-            }).select().single();
+              set_number: nextSet,
+              status: "done",
+            });
             if (error) throw error;
-            if (data) state.logs.unshift(mapLog(data));
+            // Atualiza localmente já (otimista) e sincroniza via realtime/poll
+            ex.done = nextSet;
+            renderAll();
           } else {
             const db = getLocal();
-            db.logs = db.logs || [];
-            db.logs.unshift(log);
-            setLocal(db);
-            state.logs.unshift(log);
+            db.logs.push({
+              id: uid(), workoutId, studentId: state.user.id,
+              exerciseId, exerciseName: ex.name, setNumber: nextSet,
+              status: "done", at: new Date().toISOString(),
+            });
+            setLocal(db); reloadLocal(); recomputeDone(); renderAll();
           }
-          recomputeDone();
-          renderAll();
-          toast("Série registrada! 💪");
+          toast(`Série ${nextSet} registrada! 💪`);
         } catch (e) {
           toast("Erro ao registrar: " + (e.message || e), true);
         }
       }
 
       async function undoSet(workoutId, exerciseId) {
-        const w = state.workouts.find((x) => x.id === workoutId);
-        const ex = w?.exercises.find((e) => e.id === exerciseId);
+        const w = state.workouts.find(x => x.id === workoutId);
+        if (!w) return;
+        const ex = w.exercises.find(e => e.id === exerciseId);
         if (!ex || !canUndo(ex)) return;
 
         try {
           if (state.mode === "supabase" && sb) {
-            const target = state.logs
-              .filter((l) => l.workoutId === workoutId && l.exerciseId === exerciseId && isDoneLog(l))
-              .sort((a, b) => new Date(b.at) - new Date(a.at))[0];
-            if (!target) return;
-            const { error } = await sb.from("logs").delete().eq("id", target.id);
+            const { data, error } = await sb.from("logs")
+              .select("id")
+              .eq("workout_id", workoutId)
+              .eq("exercise_id", exerciseId)
+              .eq("student_id", state.user.id)
+              .neq("status", "failed")
+              .order("created_at", { ascending: false })
+              .limit(1);
             if (error) throw error;
-            state.logs = state.logs.filter((l) => l.id !== target.id);
+            if (data && data[0]) {
+              const { error: delErr } = await sb.from("logs").delete().eq("id", data[0].id);
+              if (delErr) throw delErr;
+            }
+            ex.done = Math.max(0, ex.done - 1);
+            renderAll();
           } else {
             const db = getLocal();
-            const logs = db.logs || [];
-            let idx = -1, latest = null;
-            for (let i = 0; i < logs.length; i++) {
-              const l = logs[i];
-              if (l.workoutId === workoutId && l.exerciseId === exerciseId && isDoneLog(l)) {
-                if (!latest || new Date(l.at) > new Date(latest.at)) { latest = l; idx = i; }
-              }
+            const matching = db.logs
+              .filter(l => l.workoutId === workoutId && l.exerciseId === exerciseId
+                        && l.studentId === state.user.id && l.status !== "failed")
+              .sort((a,b) => new Date(b.at) - new Date(a.at));
+            if (matching[0]) {
+              db.logs = db.logs.filter(l => l.id !== matching[0].id);
+              setLocal(db); reloadLocal(); recomputeDone(); renderAll();
             }
-            if (idx >= 0) { logs.splice(idx, 1); db.logs = logs; setLocal(db); }
-            reloadLocal();
           }
-          recomputeDone();
-          renderAll();
           toast("Série desfeita.");
         } catch (e) {
-          toast("Erro: " + (e.message || e), true);
+          toast("Erro ao desfazer: " + (e.message || e), true);
         }
       }
 
-      /* ============ INIT ============ */
-      async function init() {
-        state.photos = { ...getLocalPhotos() };
+      /* ============ VISUALIZAR FOTO ============ */
+      function openPhotoByKey(workoutId, exerciseId) {
+        const photo = getExercisePhoto(workoutId, exerciseId, "");
+        if (!photo) { toast("Sem foto ainda. Toque em 📷 para adicionar.", false); return; }
+        const w = state.workouts.find(x => x.id === workoutId);
+        const ex = w?.exercises.find(e => e.id === exerciseId);
+        document.getElementById("photoModalCaption").textContent = ex?.name || "Exercício";
+        document.getElementById("photoModalImg").innerHTML =
+          `<img src="${photo}" style="width:100%;max-width:400px;border-radius:12px;margin:0 auto;display:block" />`;
+        openModal("photoModal");
+      }
 
-        if (SUPABASE_CONFIGURED && sb) {
-          const ok = await checkConnection();
+      /* ============ INIT / EVENT LISTENERS ============ */
+      async function init() {
+        // Login
+        document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("loginBtn");
+          const email = document.getElementById("loginEmail").value;
+          const pass  = document.getElementById("loginPass").value;
+          btn.disabled = true; btn.textContent = "Entrando…";
+          try {
+            await doLogin(email, pass);
+          } catch (err) {
+            toast(err.message || "Erro no login.", true);
+          } finally {
+            btn.disabled = false; btn.textContent = "Entrar";
+          }
+        });
+
+        // Student form
+        document.getElementById("studentForm")?.addEventListener("submit", saveStudent);
+
+        // Workout form
+        document.getElementById("workoutForm")?.addEventListener("submit", saveWorkout);
+
+        // Connection check
+        checkConnection().then(ok => {
           setConn(ok, ok ? "Conectado" : "Modo local");
           if (!ok) document.getElementById("supabaseWarning")?.classList.remove("hidden");
-        } else {
-          setConn(false, "Modo local");
-          document.getElementById("supabaseWarning")?.classList.remove("hidden");
-        }
+        });
 
+        // Tenta restaurar sessão
         if (loadSession()) {
           try {
-            if (state.mode === "supabase" && sb) {
-              await fetchAll();
-              recomputeDone();
-              syncLocalPhotosToCloud();
-            } else {
-              reloadLocal();
-              recomputeDone();
-            }
+            if (state.mode === "supabase" && sb) await fetchAll();
+            else if (state.mode === "local") reloadLocal();
+            recomputeDone();
             enterApp();
           } catch (e) {
             console.warn("Session restore failed:", e);
@@ -2197,19 +2007,12 @@
         }
       }
 
-      document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("loginBtn");
-        const email = document.getElementById("loginEmail").value;
-        const pass = document.getElementById("loginPass").value;
-        if (!email || !pass) { toast("Preencha e-mail e senha.", true); return; }
-        btn.disabled = true; btn.textContent = "Entrando…";
-        try { await doLogin(email, pass); }
-        catch (err) { toast(err.message || "Erro ao entrar.", true); }
-        finally { btn.disabled = false; btn.textContent = "Entrar"; }
-      });
-
-      document.addEventListener("DOMContentLoaded", init);
+      // Boot
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
     </script>
   </body>
 </html>
